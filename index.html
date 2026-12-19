@@ -69,7 +69,7 @@ svg{display:block;width:100%;height:auto}svg text{font:400 11px var(--f)}
 <div id="gl"></div>
 <div class="tick" aria-hidden="true"><div id="tk"></div></div>
 
-<script>/* fresh copy every 5 minutes, so new research shows without a hard refresh */['data.js','sphere.js','agents.js'].forEach(f=>document.write('<script src="'+f+'?t='+Math.floor(Date.now()/3e5)+'"><\/script>'))</script>
+<script>/* fresh copy every 5 minutes, so new research shows without a hard refresh */['data.js','sphere.js','agents.js','sectors.js'].forEach(f=>document.write('<script src="'+f+'?t='+Math.floor(Date.now()/3e5)+'"><\/script>'))</script>
 <script>
 const C=window.CYCLE,E=C.ext,$=i=>document.getElementById(i),sg=v=>(v>0?'+':'')+v,cl=v=>v>0?'g':v<0?'r':'m';
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},add=(p,...k)=>{p.append(...k);return p};
@@ -151,5 +151,5 @@ $('b-help').onclick=function(){const on=document.body.classList.toggle('help');t
 chart();life();doss();heat();
 addEventListener('claude:export',e=>e.detail.setRows('#lc',C.dossiers.map(d=>({Symbol:d.s,Company:d.n,Call:VW[d.verdict],Conviction:d.conv,Price:d.px,What_happened:d.cat,For:d.bull,Against:d.bear}))));
 </script>
-<script>/* fresh copy every 5 minutes, so new research shows without a hard refresh */['live.js','india.js','flow.js'].forEach(f=>document.write('<script src="'+f+'?t='+Math.floor(Date.now()/3e5)+'"><\/script>'))</script>
+<script>/* fresh copy every 5 minutes, so new research shows without a hard refresh */['live.js','india.js','flow.js','deck.js'].forEach(f=>document.write('<script src="'+f+'?t='+Math.floor(Date.now()/3e5)+'"><\/script>'))</script>
 </body></html>

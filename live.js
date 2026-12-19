@@ -100,8 +100,8 @@ function find(t){t=t.trim().toUpperCase();res=[];if(!t){qr.hidden=true;return}co
 function show(){qr.replaceChildren();qr.hidden=false;if(!res.length){const d=el('div','m',names?'NO MATCH':KEY?'LOADING THE FULL LIST…':'NOT IN THE '+UNI.length+' STOCKS TRACKED HERE. CONNECT LIVE TO SEARCH EVERY US STOCK.');d.style.padding='8px';qr.append(d);return}
  res.forEach((e,i)=>{const r=el('div','qr'+(i===hi?' on':''));add(r,el('b',DS[e[0]]?'a':'',e[0]),el('span','m',e[1]||(SI[e[0]]?'LARGE US STOCK':'')),el('span','m',DS[e[0]]?'RESEARCHED':pins.some(p=>p.s===e[0])?'PINNED':''));r.onmousedown=ev=>{ev.preventDefault();pin(e[0])};qr.append(r)})}
 function pin(s){q.value='';qr.hidden=true;q.blur();const i=pins.findIndex(p=>p.s===s);if(i>=0)pins.unshift(pins.splice(i,1)[0]);else{pins.unshift({s,r:KEY?'1D':'3M'});if(pins.length>6)pins.pop()}
- savePins();renderCards();sub();if(KEY&&state!=='bad')poll([s]).catch(()=>{});if(DS[s])pick(s);$('ch').scrollIntoView({block:'center',behavior:'smooth'})}
-window.pinStock=pin;q.oninput=()=>find(q.value);q.onfocus=()=>{loadNames();if(q.value)find(q.value)};q.onblur=()=>setTimeout(()=>{qr.hidden=true},150);
+ savePins();if(window.showTab)window.showTab('charts');renderCards();sub();if(KEY&&state!=='bad')poll([s]).catch(()=>{});if(DS[s])pick(s);$('ch').scrollIntoView({block:'center',behavior:'smooth'})}
+window.pinStock=pin;window.apx={api,DATA,toA,fromA,nyd,isExt,ok:()=>!!KEY&&state!=='bad'&&!blocked};q.oninput=()=>find(q.value);q.onfocus=()=>{loadNames();if(q.value)find(q.value)};q.onblur=()=>setTimeout(()=>{qr.hidden=true},150);
 q.onkeydown=e=>{if(e.key==='Enter'&&res[hi]){pin(res[hi][0])}else if(e.key==='Escape'){q.value='';qr.hidden=true}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(res.length){hi=(hi+(e.key==='ArrowDown'?1:res.length-1))%res.length;show()}}};
 addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();q.focus()}});
 

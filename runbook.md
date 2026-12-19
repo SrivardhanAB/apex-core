@@ -52,3 +52,21 @@ The owner set this up and asked for it. It is research only: never place, prepar
     (they must sit under /home/claude), and commit to main. Never put any key, password or token in the repo.
 12. Final message to the owner, short: date, market mood, each BUY with entry range, exit, target and amount at ₹50,000,
     what changed since the last cycle, and anything not retrieved. End with "I'm not a financial advisor."
+
+
+## ROLE AGENTS (from cycle 3) — this replaces step 8 and the verdict part of step 9
+After the quant and fundamentals steps, write a research brief to /home/claude/cycle3/brief.md: market mood, current events, backtest facts,
+and for each of the 10 stocks its price, signals, quant exit %, +10% target, analyst targets, moves, fundamentals, insider/short figures,
+own history and the Daily news agent's line. Then run these SEPARATE subagents (Agent tool), each covering all ten stocks and each
+writing ONE JSON file into /home/claude/cycle3/ and replying with one line per stock:
+- company.json  {items:[{s,grade:STRONG|OK|WEAK,one,fund,src}]}      business health only, confirms latest quarter by web search
+- insider.json  {items:[{s,signal:BUYING|SELLING|NEUTRAL|UNKNOWN,one,alt,src}]}   insider trades, short interest
+- optimist.json {items:[{s,strength:STRONG|FAIR|THIN,bull,u:[3 short points],src}]}   best honest case for +10%
+- sceptic.json  {items:[{s,block:true|false,rule,bear,d:[3 short points],src}]}   must NOT read optimist.json; very strict
+  (run those four in parallel), then
+- risk.json     {capital_inr,risk_per_trade_inr,items:[{s,approve,exit_px,target_px,rr_target,rr_analyst,amount_inr,max_loss_inr,risk}]}
+- decision.json {items:[{s,verdict:BUY|WATCH|REJECTED,conv,why,c,hold,flip}],summary}   sceptic block or risk veto means it cannot be a BUY
+Then put the new quant output into data.js as usual and run:  node merge.js "<ranAt in IST>"   (merge.js is in the artifact and the repo;
+it expects the terminal files in /home/claude/terminal and the reports in /home/claude/cycle3). It sets dossier text, verdicts, the
+per-agent tags (d.ag), the short points and appends this cycle's calls to `log`. The website scores every logged call as a paper trade.
+The India panel (india.js) needs no run: it reads Upstox prices in the browser.

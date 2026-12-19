@@ -2,7 +2,7 @@
 //  - with the live key: 20 sessions of closes for about 780 large US stocks (the same download the scout uses), ending in the live price
 //  - without it: the 63 largest stocks' 1, 5 and 20 session moves from the last research cycle
 (function(){
-const UP='31,214,168',DN='255,79,147',REF='74,120,255',GOLD='#e3b25a';
+const UP='52,211,165',DN='244,91,132',REF='124,156,255',GOLD='#f2b54a';
 const nyd=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'America/New_York'}),DS=Object.fromEntries(C.dossiers.map(d=>[d.s,d]));
 const pinS=s=>{if(window.pinStock)window.pinStock(s);else if(DS[s])pick(s)};
 // ---------- panels ----------
@@ -32,7 +32,7 @@ function draw(){const cv=$('fl'),W=cv.parentElement.clientWidth-18;if(W<200)retu
  A.forEach(a=>a.f=a.v[a.v.length-1]);const fin=A.map(a=>a.f).sort((p,q)=>p-q),cap=Math.max(8,Math.min(70,Math.max(Math.abs(fin[Math.floor(fin.length*.03)]),Math.abs(fin[Math.floor(fin.length*.97)]))));
  const TW=sm?108:176,x0=34,x1=W-TW-30,mid=H/2,Y=v=>mid-Math.max(-cap,Math.min(cap,v))/cap*(mid-14),X=(a,i)=>x0+(a.xs?a.xs[i]:i/(a.v.length-1))*(x1-x0);
  x.font='10px "Chakra Petch",sans-serif';x.textBaseline='middle';
- [[cap,.16],[cap/2,.16],[0,.85],[-cap/2,.16],[-cap,.16]].forEach(([v,al])=>{x.strokeStyle='rgba('+REF+','+al+')';x.lineWidth=v===0?1:.6;x.beginPath();x.moveTo(x0,Y(v));x.lineTo(x1,Y(v));x.stroke();x.fillStyle='rgba(125,139,184,.9)';x.fillText((v>0?'+':'')+Math.round(v)+'%',2,Y(v))});
+ [[cap,.16],[cap/2,.16],[0,.85],[-cap/2,.16],[-cap,.16]].forEach(([v,al])=>{x.strokeStyle='rgba('+REF+','+al+')';x.lineWidth=v===0?1:.6;x.beginPath();x.moveTo(x0,Y(v));x.lineTo(x1,Y(v));x.stroke();x.fillStyle='rgba(135,146,184,.9)';x.fillText((v>0?'+':'')+Math.round(v)+'%',2,Y(v))});
  const many=A.length>200;A.sort((p,q)=>Math.abs(p.f)-Math.abs(q.f));
  for(const a of A){const k=Math.min(1,Math.abs(a.f)/cap);x.strokeStyle='rgba('+(a.f>=0?UP:DN)+','+((many?.07:.22)+k*(many?.45:.6)).toFixed(2)+')';x.lineWidth=many?.6:.9;x.beginPath();a.v.forEach((v,i)=>i?x.lineTo(X(a,i),Y(v)):x.moveTo(X(a,i),Y(v)));x.stroke()}
  for(const a of A){if(!DS[a.s])continue;x.strokeStyle=GOLD;x.lineWidth=1.3;x.beginPath();a.v.forEach((v,i)=>i?x.lineTo(X(a,i),Y(v)):x.moveTo(X(a,i),Y(v)));x.stroke()}
@@ -45,7 +45,7 @@ function draw(){const cv=$('fl'),W=cv.parentElement.clientWidth-18;if(W<200)retu
   x.fillStyle='rgba('+col+',.16)';x.fillRect(tx,ty,TW,th);x.strokeStyle='rgba('+col+',.75)';x.strokeRect(tx+.5,ty+.5,TW-1,th-1);x.fillStyle=DS[a.s]?GOLD:'#eef3ff';x.font='600 11px "Chakra Petch",sans-serif';x.textAlign='left';x.fillText(a.s,tx+7,ty+th/2+.5);
   x.fillStyle='rgb('+col+')';x.textAlign='right';x.fillText((a.f>0?'+':'')+a.f.toFixed(1)+'%',tx+TW-7,ty+th/2+.5);x.textAlign='left';hits.push([tx,ty,TW,th,a.s])};
  ups.forEach((a,i)=>tile(a,8+i*(th+gp),UP));dns.forEach((a,i)=>tile(a,H-8-th-i*(th+gp),DN));
- x.fillStyle='rgba(125,139,184,.9)';x.font='10px "Chakra Petch",sans-serif';x.fillText('20 SESSIONS AGO',x0+6,H-6);x.textAlign='right';x.fillText('NOW',x1-6,H-6);x.textAlign='left';
+ x.fillStyle='rgba(135,146,184,.9)';x.font='10px "Chakra Petch",sans-serif';x.fillText('20 SESSIONS AGO',x0+6,H-6);x.textAlign='right';x.fillText('NOW',x1-6,H-6);x.textAlign='left';
  $('fl-u').textContent=A.filter(a=>a.f>0).length;$('fl-d').textContent=A.filter(a=>a.f<0).length;$('fl-t').textContent=S.lab}
 $('fl').onclick=e=>{const r=$('fl').getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;for(const h of hits)if(px>=h[0]&&px<=h[0]+h[2]&&py>=h[1]&&py<=h[1]+h[3]){pinS(h[4]);return}};
 // ---------- wall ----------

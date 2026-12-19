@@ -144,7 +144,7 @@ async function score(l){const k=l.date+'|'+l.s;if(TR[k]||!KEY||state==='bad'||bl
 async function scoreAll(){for(const l of calls())await score(l);renderTR()}
 function renderTR(){const h=$('tr');if(!h)return;h.replaceChildren();const L=calls(),agg={BUY:[],WATCH:[],REJECTED:[]};
  ['STOCK','CALL','CALLED','ENTRY','NOW / EXIT','MOVE','STATUS','AMOUNT','PROFIT / LOSS'].forEach((t,i)=>h.append(el('span','m th'+(i===2||i===7?' hm':''),t)));
- L.forEach(l=>{const t=TR[l.date+'|'+l.s],sl=1-l.stop/l.px,risk=capI*.005*(caution?.5:1),amt=Math.min(risk/sl,capI*.1),buy=l.call==='BUY';let mv=null,now=null,st=t?t.st:KEY?'NOT RETRIEVED':'CONNECT LIVE TO SCORE';
+ L.forEach(l=>{const t=TR[l.date+'|'+l.s],sl=1-l.stop/l.px,risk=capI*.005*(caution?.5:1),amt=Math.min(risk/sl,capI*.1),buy=l.call==='BUY';let mv=null,now=null,st=t?t.st:!KEY?'CONNECT LIVE TO SCORE':TR[l.date+'|'+l.s+'!']?'NOT RETRIEVED':'CHECKING';
   if(t&&t.en){now=t.ex||(LV.px[l.s]&&LV.px[l.s].p)||t.last;mv=(now/t.en-1)*100-.2;(agg[l.call]||[]).push(mv)}
   const c=(x,k,hm)=>el('span',(k||'')+(hm?' hm':''),x);
   h.append(c(l.s,buy?'a':''),c(VW[l.call]||l.call,vc[l.call]),c(l.date.slice(8)+' '+MON[l.date.slice(5,7)-1],'m',1),c(t&&t.en?t.en.toFixed(2):'—'),c(now?now.toFixed(2):l.px.toFixed(2),now?'':'m'),c(mv==null?'—':sg(+mv.toFixed(1))+'%',mv==null?'m':cl(mv)),c(st,st==='HIT TARGET'?'g':st==='STOPPED'?'r':'m'),c(buy?'₹'+Math.round(amt).toLocaleString('en-IN'):'—','m',1),c(buy&&mv!=null?(mv>=0?'+':'−')+'₹'+Math.abs(Math.round(amt*mv/100)).toLocaleString('en-IN'):'—',buy&&mv!=null?cl(mv):'m'))});

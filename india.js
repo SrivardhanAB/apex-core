@@ -58,7 +58,7 @@ function card(pn){const x=BY[pn.s],box=el('div','cc'),hd=el('div','hd'),pe=el('b
  RG.forEach(g=>{const b=el('button',pn.r===g[0]?'on':'',g[0]);b.onclick=()=>{pn.r=g[0];save();[...rg.children].forEach(c=>c.classList.toggle('on',c===b));load()};rg.append(b)});add(box,hd,rg,svg,rd);
  let pts=[],note='',lab='',day=false;
  function head(){const v=px(x.s),m=mv(x.s,1);pe.textContent=(x.k.startsWith('NSE_EQ')?'₹':'')+fmt(v);if(m!=null){ce.textContent=sg(m)+'%';ce.className=cl(m)}}
- function draw(){svg.replaceChildren();rd.textContent='';if(pts.length<2){sv(svg,'text',{x:150,y:62,fill:'#8a8f98','text-anchor':'middle'},note||'LOADING');return}
+ function draw(){svg.replaceChildren();rd.textContent='';if(pts.length<2){sv(svg,'text',{x:150,y:62,fill:'#8a8f98','text-anchor':'middle',class:note?'':'ld'},note||'Loading prices…');return}
   const v=pts.map(q=>q[1]),lo=Math.min(...v),hi=Math.max(...v),sp=(hi-lo)||1,W=300,H=120,R=52,X=i=>i/(v.length-1)*(W-R),Y=q=>H-8-(q-lo)/sp*(H-18),c=v[v.length-1]>=v[0]?'#74b896':'#e0745c',str=v.map((q,i)=>X(i).toFixed(1)+','+Y(q).toFixed(1)).join(' '),chg=+((v[v.length-1]/v[0]-1)*100).toFixed(1),base=lab+' · '+sg(chg)+'%';
   sv(svg,'polygon',{points:'0,'+H+' '+str+' '+(W-R)+','+H,fill:c,opacity:.1});sv(svg,'polyline',{points:str,fill:'none',stroke:c,'stroke-width':1.2});sv(svg,'text',{x:W-R+4,y:Y(hi)+8,fill:'#8a8f98'},fmt(hi));sv(svg,'text',{x:W-R+4,y:Y(lo)-1,fill:'#8a8f98'},fmt(lo));
   rd.textContent=base;const dot=sv(svg,'circle',{r:2.5,fill:'#9aa6b8',visibility:'hidden'});

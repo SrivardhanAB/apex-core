@@ -44,9 +44,9 @@ function wsOpen(){if(!KEY||state==='bad')return;try{if(ws)ws.close()}catch(e){}l
    else if(m.T==='t')setPx(fromA(m.S),m.p,null,Date.parse(m.t));
    else if(m.T==='error'){if(m.code===402||m.code===401){state='bad';fail({status:401})}else if(m.code===406){wsState='busy';tag()}else if(m.code===405&&cap>10){cap-=5;subbed=[];sub()}}}};
  w.onclose=()=>{if(ws!==w||!KEY||state==='bad'||wsState==='busy')return;wsState='wait';tag();setTimeout(wsOpen,Math.min(30000,2000*2**retry++))}}
-function tag(){const b=$('b-live');let t='CONNECT LIVE',c='';
- if(KEY){if(state==='bad'){t='KEY REJECTED';c='r'}else if(blocked){t='FEED BLOCKED ON THIS PAGE';c='a'}else if(wsState==='on'){t=isExt()?'LIVE · '+subbed.length+' STREAMING':'LIVE LINK ON · MARKET CLOSED';c='g'}else if(wsState==='busy'){t='LIVE ON ANOTHER DEVICE · 5S REFRESH';c='a'}else{t='CONNECTING';c='a'}}
- b.textContent=t;b.className=c}
+function tag(){const b=$('b-live');let t='Connect live prices',c='';
+ if(KEY){if(state==='bad'){t='Key rejected';c='r'}else if(blocked){t='Live feed blocked here';c='a'}else if(wsState==='on'){t=isExt()?'Live · '+subbed.length+' streaming':'Live · market closed';c='g'}else if(wsState==='busy'){t='Live · updates every 5s';c='g'}else{t='Connecting';c='a'}}
+ b.textContent=t;b.className='chip '+c}
 function start(){state='';blocked=false;cap=30;retry=0;tag();fullPoll().then(()=>{renderCards();scoreAll()});wsOpen();loadNames()}
 function stop(){try{if(ws){const w=ws;ws=null;w.close()}}catch(e){}wsState='off';LV.on=false;live();tag();renderCards()}
 $('b-live').onclick=()=>{const p=$('lv');p.hidden=!p.hidden;if(!p.hidden)$('lv-k').focus()};
@@ -72,7 +72,7 @@ function card(pin){const s=pin.s,box=el('div','cc'),hd=el('div','hd'),px=el('b',
  RG.forEach(g=>{const b=el('button',pin.r===g[0]?'on':'',g[0]);b.onclick=()=>{pin.r=g[0];savePins();[...rg.children].forEach(c=>c.classList.toggle('on',c===b));load()};rg.append(b)});
  add(box,hd,rg,svg,rd);
  let pts=[],note='',kind='',lab='',dt=0;
- function draw(){svg.replaceChildren();rd.textContent='';rd.className='rd';if(pts.length<2){sv(svg,'text',{x:150,y:58,fill:'#8a8f98','text-anchor':'middle'},note||'LOADING');return}
+ function draw(){svg.replaceChildren();rd.textContent='';rd.className='rd';if(pts.length<2){sv(svg,'text',{x:150,y:58,fill:'#8a8f98','text-anchor':'middle',class:note?'':'ld'},note||'Loading prices…');return}
   const v=pts.map(p=>p[1]),lo=Math.min(...v),hi=Math.max(...v),sp=(hi-lo)||1,W=300,H=110,R=48,X=i=>i/(v.length-1)*(W-R),Y=q=>H-8-(q-lo)/sp*(H-18),c=v[v.length-1]>=v[0]?'#74b896':'#e0745c',str=v.map((q,i)=>X(i).toFixed(1)+','+Y(q).toFixed(1)).join(' '),chg=+((v[v.length-1]/v[0]-1)*100).toFixed(1);
   sv(svg,'polygon',{points:'0,'+H+' '+str+' '+(W-R)+','+H,fill:c,opacity:.1});sv(svg,'polyline',{points:str,fill:'none',stroke:c,'stroke-width':1.2});
   sv(svg,'text',{x:W-R+4,y:Y(hi)+8,fill:'#8a8f98'},hi.toFixed(2));sv(svg,'text',{x:W-R+4,y:Y(lo)-1,fill:'#8a8f98'},lo.toFixed(2));

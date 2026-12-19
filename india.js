@@ -58,10 +58,10 @@ function card(pn){const x=BY[pn.s],box=el('div','cc'),hd=el('div','hd'),pe=el('b
  RG.forEach(g=>{const b=el('button',pn.r===g[0]?'on':'',g[0]);b.onclick=()=>{pn.r=g[0];save();[...rg.children].forEach(c=>c.classList.toggle('on',c===b));load()};rg.append(b)});add(box,hd,rg,svg,rd);
  let pts=[],note='',lab='',day=false;
  function head(){const v=px(x.s),m=mv(x.s,1);pe.textContent=(x.k.startsWith('NSE_EQ')?'₹':'')+fmt(v);if(m!=null){ce.textContent=sg(m)+'%';ce.className=cl(m)}}
- function draw(){svg.replaceChildren();rd.textContent='';if(pts.length<2){sv(svg,'text',{x:150,y:62,fill:'#6b716f','text-anchor':'middle'},note||'LOADING');return}
+ function draw(){svg.replaceChildren();rd.textContent='';if(pts.length<2){sv(svg,'text',{x:150,y:62,fill:'#6c7a88','text-anchor':'middle'},note||'LOADING');return}
   const v=pts.map(q=>q[1]),lo=Math.min(...v),hi=Math.max(...v),sp=(hi-lo)||1,W=300,H=120,R=52,X=i=>i/(v.length-1)*(W-R),Y=q=>H-8-(q-lo)/sp*(H-18),c=v[v.length-1]>=v[0]?'#3e9c6c':'#b9524f',str=v.map((q,i)=>X(i).toFixed(1)+','+Y(q).toFixed(1)).join(' '),chg=+((v[v.length-1]/v[0]-1)*100).toFixed(1),base=lab+' · '+sg(chg)+'%';
-  sv(svg,'polygon',{points:'0,'+H+' '+str+' '+(W-R)+','+H,fill:c,opacity:.1});sv(svg,'polyline',{points:str,fill:'none',stroke:c,'stroke-width':1.2});sv(svg,'text',{x:W-R+4,y:Y(hi)+8,fill:'#6b716f'},fmt(hi));sv(svg,'text',{x:W-R+4,y:Y(lo)-1,fill:'#6b716f'},fmt(lo));
-  rd.textContent=base;const dot=sv(svg,'circle',{r:2.5,fill:'#a8884a',visibility:'hidden'});
+  sv(svg,'polygon',{points:'0,'+H+' '+str+' '+(W-R)+','+H,fill:c,opacity:.1});sv(svg,'polyline',{points:str,fill:'none',stroke:c,'stroke-width':1.2});sv(svg,'text',{x:W-R+4,y:Y(hi)+8,fill:'#6c7a88'},fmt(hi));sv(svg,'text',{x:W-R+4,y:Y(lo)-1,fill:'#6c7a88'},fmt(lo));
+  rd.textContent=base;const dot=sv(svg,'circle',{r:2.5,fill:'#6f9bc4',visibility:'hidden'});
   svg.onpointermove=e=>{const r=svg.getBoundingClientRect(),i=Math.max(0,Math.min(v.length-1,Math.round((e.clientX-r.left)/r.width*W/(W-R)*(v.length-1))));dot.setAttribute('cx',X(i));dot.setAttribute('cy',Y(v[i]));dot.setAttribute('visibility','visible');rd.textContent=new Date(pts[i][0]).toLocaleString('en-GB',Object.assign({timeZone:'Asia/Kolkata',day:'2-digit',month:'short'},day?{year:'2-digit'}:{hour:'2-digit',minute:'2-digit'})).toUpperCase()+' · '+fmt(v[i])};
   svg.onpointerleave=()=>{dot.setAttribute('visibility','hidden');rd.textContent=base}}
  async function load(){pts=[];note='';draw();const g=RG.find(q=>q[0]===pn.r);day=g[1]==='days';

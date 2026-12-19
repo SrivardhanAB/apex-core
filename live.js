@@ -27,9 +27,9 @@ function paint(){pt=0;for(const s of dirty){const o=LV.px[s],t=o.p.toFixed(2);
 
 // ---------- snapshots (all tracked stocks, once a minute) ----------
 async function poll(list){for(let i=0;i<list.length;i+=150){const j=await api(DATA+'/snapshots?feed=iex&symbols='+list.slice(i,i+150).map(s=>encodeURIComponent(toA(s))).join(',')),m=j.snapshots||j;
-  for(const k in m){const v=m[k];if(!v)continue;const lt=v.latestTrade,db=v.dailyBar,pb=v.prevDailyBar,p=(lt&&lt.p)||(db&&db.c);let pc=pb&&pb.c;if(lt&&db&&nyd(lt.t)>nyd(db.t))pc=db.c;setPx(fromA(k),p,pc,lt&&Date.parse(lt.t))}}}
+  for(const k in m){const v=m[k];if(!v)continue;const lt=v.latestTrade,db=v.dailyBar,pb=v.prevDailyBar,p=(lt&&lt.p)||(db&&db.c);let pc=pb&&pb.c;if(lt&&db&&nyd(lt.t)>nyd(db.t))pc=db.c;setPx(fromA(k),p,pc,lt&&Date.parse(lt.t));if(db&&LV.px[fromA(k)])LV.px[fromA(k)].v=db.v}}}
 function fail(e){if(e&&(e.status===401||e.status===403)){state='bad';$('lv-m').textContent='KEY REJECTED. CHECK BOTH VALUES.';$('lv').hidden=false}else if(e&&!e.status){blocked=true}tag()}
-async function fullPoll(){if(!KEY||state==='bad')return;try{await poll([...new Set([...UNI,...pins.map(p=>p.s)])]);blocked=false;if(!LV.on){LV.on=true;$('lv').hidden=true}if(!heatSet){heatSet=1;$('f-heat').value='1'}heat();tape();live();tag()}catch(e){fail(e)}}
+async function fullPoll(){if(!KEY||state==='bad')return;try{await poll([...new Set([...UNI,...pins.map(p=>p.s)])]);blocked=false;if(!LV.on){LV.on=true;$('lv').hidden=true}if(!heatSet){heatSet=1;$('f-heat').value='1'}heat();tape();live();tag();scoutHist().then(renderScout);checkAlerts()}catch(e){fail(e)}}
 setInterval(()=>{if(KEY&&isExt())fullPoll()},60000);
 setInterval(()=>{if(KEY&&state!=='bad'&&wsState==='busy'&&isExt())poll(watch()).catch(()=>{})},5000);
 
@@ -72,11 +72,11 @@ function card(pin){const s=pin.s,box=el('div','cc'),hd=el('div','hd'),px=el('b',
  RG.forEach(g=>{const b=el('button',pin.r===g[0]?'on':'',g[0]);b.onclick=()=>{pin.r=g[0];savePins();[...rg.children].forEach(c=>c.classList.toggle('on',c===b));load()};rg.append(b)});
  add(box,hd,rg,svg,rd);
  let pts=[],note='',kind='',lab='',dt=0;
- function draw(){svg.replaceChildren();rd.textContent='';rd.className='rd';if(pts.length<2){sv(svg,'text',{x:150,y:58,fill:'#6b716f','text-anchor':'middle'},note||'LOADING');return}
+ function draw(){svg.replaceChildren();rd.textContent='';rd.className='rd';if(pts.length<2){sv(svg,'text',{x:150,y:58,fill:'#6c7a88','text-anchor':'middle'},note||'LOADING');return}
   const v=pts.map(p=>p[1]),lo=Math.min(...v),hi=Math.max(...v),sp=(hi-lo)||1,W=300,H=110,R=48,X=i=>i/(v.length-1)*(W-R),Y=q=>H-8-(q-lo)/sp*(H-18),c=v[v.length-1]>=v[0]?'#3e9c6c':'#b9524f',str=v.map((q,i)=>X(i).toFixed(1)+','+Y(q).toFixed(1)).join(' '),chg=+((v[v.length-1]/v[0]-1)*100).toFixed(1);
   sv(svg,'polygon',{points:'0,'+H+' '+str+' '+(W-R)+','+H,fill:c,opacity:.1});sv(svg,'polyline',{points:str,fill:'none',stroke:c,'stroke-width':1.2});
-  sv(svg,'text',{x:W-R+4,y:Y(hi)+8,fill:'#6b716f'},hi.toFixed(2));sv(svg,'text',{x:W-R+4,y:Y(lo)-1,fill:'#6b716f'},lo.toFixed(2));
-  const base=lab+' · '+sg(chg)+'%';rd.textContent=base;const dot=sv(svg,'circle',{r:2.5,fill:'#a8884a',visibility:'hidden'});
+  sv(svg,'text',{x:W-R+4,y:Y(hi)+8,fill:'#6c7a88'},hi.toFixed(2));sv(svg,'text',{x:W-R+4,y:Y(lo)-1,fill:'#6c7a88'},lo.toFixed(2));
+  const base=lab+' · '+sg(chg)+'%';rd.textContent=base;const dot=sv(svg,'circle',{r:2.5,fill:'#6f9bc4',visibility:'hidden'});
   svg.onpointermove=e=>{const r=svg.getBoundingClientRect(),i=Math.max(0,Math.min(v.length-1,Math.round((e.clientX-r.left)/r.width*W/(W-R)*(v.length-1))));dot.setAttribute('cx',X(i));dot.setAttribute('cy',Y(v[i]));dot.setAttribute('visibility','visible');
    const t=pts[i][0];rd.textContent=(t?new Date(t).toLocaleString('en-GB',kind==='day'?{day:'2-digit',month:'short',year:'2-digit'}:{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}).toUpperCase():((v.length-1-i)*3)+' SESSIONS AGO')+' · '+v[i].toFixed(2)};
   svg.onpointerleave=()=>{dot.setAttribute('visibility','hidden');rd.textContent=base}}
@@ -155,9 +155,74 @@ function renderTR(){const h=$('tr');if(!h)return;h.replaceChildren();const L=cal
  const h2=el('h2');add(h2,el('span',null,'TRACK RECORD · PAPER TRADES'),el('span','m'));h2.lastChild.id='tr-t';
  const hp=el('p','hp','Every call the engine makes is logged here and followed with pretend money, so you can see if it works before real money follows it. A paper trade enters at the next market open, takes profit at +10%, and exits at the safety exit or after 40 sessions. The three boxes show the average result of Buy, Wait and Skip calls: Buys should beat Skips. Amounts use your capital and the size rule (rupee figures ignore currency moves).');
  const row=el('div'),sb=el('div'),cb=el('div','capb'),inp=document.createElement('input'),tb=el('div');row.style.cssText='display:flex;gap:6px;flex-wrap:wrap;align-items:stretch';sb.id='tr-s';sb.style.flex='1 1 300px';tb.id='tr';
- inp.type='number';inp.min=5000;inp.max=1000000;inp.step=1000;inp.value=capI;inp.setAttribute('aria-label','Capital in rupees');inp.onchange=()=>{capI=Math.max(5000,Math.min(1e6,+inp.value||50000));inp.value=capI;LS.set('cap',capI);renderTR()};
+ inp.type='number';inp.min=5000;inp.max=1000000;inp.step=1000;inp.value=capI;inp.setAttribute('aria-label','Capital in rupees');inp.onchange=()=>{capI=Math.max(5000,Math.min(1e6,+inp.value||50000));inp.value=capI;LS.set('cap',capI);renderTR();ticket()};
  add(cb,el('span','m','CAPITAL ₹'),document.createElement('br'),inp);add(row,sb,cb);add(p,st,h2,hp,row,tb);document.querySelector('.grid').append(p)})();
 setInterval(()=>{if(LV.on&&isExt())renderTR()},5000);
-window.onPick=()=>{renderAg();sub()};
-renderAg();brief();renderCards();renderTR();tag();if(KEY)start();
+
+// ---------- live scout: flags unusual moves among the tracked stocks, in the browser, every minute ----------
+// A stock is flagged when today's move is at least 2.5x its normal daily swing (60 sessions), the same rule the Scout agent uses.
+const SC={};let scBusy=false,scTried='';
+async function scoutHist(){const day=nyd(Date.now());if(scBusy||!KEY||state==='bad'||blocked||Object.keys(SC).length||scTried===day)return;
+ try{const c=JSON.parse(LS.get('sc')||'null');if(c&&c.day===day){Object.assign(SC,c.d);return}}catch(e){}
+ scBusy=true;scTried=day;const H={},syms=SPH.map(p=>p.s),start=new Date(Date.now()-100*864e5).toISOString();let mx='';
+ try{for(let i=0;i<syms.length;i+=100){let tok=null;do{const j=await api(DATA+'/bars?symbols='+syms.slice(i,i+100).map(s=>encodeURIComponent(toA(s))).join(',')+'&timeframe=1Day&start='+start+'&limit=10000&adjustment=split&feed=iex'+(tok?'&page_token='+encodeURIComponent(tok):''));
+    for(const k in j.bars||{}){const a=H[fromA(k)]||(H[fromA(k)]=[]);for(const b of j.bars[k]){const d=nyd(b.t);if(d>mx)mx=d;a.push([b.c,b.v,d])}}tok=j.next_page_token}while(tok)}
+  for(const s in H){const a=H[s].filter(b=>b[2]<mx);if(a.length<40)continue;const r=[];for(let i=Math.max(1,a.length-60);i<a.length;i++)r.push(a[i][0]/a[i-1][0]-1);const m=r.reduce((x,y)=>x+y,0)/r.length,sd=Math.sqrt(r.reduce((x,y)=>x+(y-m)**2,0)/(r.length-1)),v=a.slice(-20).reduce((x,b)=>x+b[1],0)/Math.min(20,a.length);if(sd>0)SC[s]=[+(sd*100).toFixed(2),Math.round(v)]}
+  LS.set('sc',JSON.stringify({day,d:SC}))}catch(e){}scBusy=false}
+const scSeen=new Set();let scFirst=true;
+function scoutRows(){const out=[];for(const s in SC){const d1=LV.d1(s);if(d1==null)continue;const x=d1/SC[s][0];if(Math.abs(x)>=2.5){const o=LV.px[s];out.push({s,d1,x,v:o&&o.v&&SC[s][1]?o.v/SC[s][1]:null})}}return out.sort((a,b)=>b.x-a.x)}
+function renderScout(){const h=$('sc');if(!h)return;h.replaceChildren();const t=$('sc-t');
+ if(!KEY){t.textContent='CONNECT LIVE TO SCAN';h.append(el('span','m sx','Flags from the last research cycle: '+C.radar.slice(0,12).map(r=>r[0]+' '+sg(r[6])+'%').join(' · ')));return}
+ if(!Object.keys(SC).length){t.textContent=scBusy?'LOADING 60 SESSIONS OF HISTORY':'WAITING FOR PRICES';return}
+ const R=scoutRows(),up=R.filter(r=>r.x>0),dn=R.filter(r=>r.x<0).reverse();t.textContent=up.length+' UP · '+dn.length+' DOWN · '+(isExt()?'LIVE, EVERY MINUTE':'AT THE LAST CLOSE')+' · '+Object.keys(SC).length+' SCANNED';
+ if(!R.length){h.append(el('span','m sx','No stock is moving more than 2.5× its normal daily swing.'));return}
+ ['STOCK','MOVE','× NORMAL','VOLUME','NOTE'].forEach(x=>h.append(el('span','m th',x)));
+ [...up.slice(0,10),...dn.slice(0,5)].forEach(r=>{const b=el('b',r.x>0?'':'m',r.s),note=DS[r.s]?VW[DS[r.s].verdict]+' · RESEARCHED':C.radar.some(q=>q[0]===r.s)?'FLAGGED LAST CYCLE':'NEW · NOT RESEARCHED';b.style.cursor='pointer';b.onclick=()=>pin(r.s);
+  h.append(b,el('span',cl(r.d1),sg(r.d1)+'%'),el('span',null,Math.abs(r.x).toFixed(1)+'×'),el('span','m',r.v==null?'—':r.v.toFixed(1)+'× USUAL'),el('span',DS[r.s]?vc[DS[r.s].verdict]:'m',note))});
+ if(isExt())for(const r of up){if(!scSeen.has(r.s)){scSeen.add(r.s);if(!scFirst)alertAdd('SCOUT',r.s+' '+sg(r.d1)+'% · '+r.x.toFixed(1)+'× its normal move',r.s)}}scFirst=false}
+
+// ---------- alerts: banner in the terminal, plus a browser notification when allowed ----------
+const AL=[];let alOn=LS.get('al')==='1';
+function alertAdd(kind,text,s){AL.unshift({kind,text,s,t:new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})});if(AL.length>6)AL.pop();renderAL();
+ try{if(alOn&&window.Notification&&Notification.permission==='granted')new Notification('APEX//CORE · '+kind,{body:text})}catch(e){}}
+function renderAL(){const h=$('al');if(!h)return;h.replaceChildren();h.hidden=!AL.length;AL.forEach(a=>{const r=el('span');add(r,el('b','a',a.t+' '+a.kind+'  '),a.text);if(a.s){r.style.cursor='pointer';r.onclick=()=>pin(a.s)}h.append(r)});
+ if(AL.length){const x=el('button',null,'CLEAR');x.onclick=()=>{AL.length=0;renderAL()};h.append(x)}}
+const alDone=new Set();
+function checkAlerts(){for(const l of calls()){if(l.call!=='BUY')continue;const t=TR[l.date+'|'+l.s],o=LV.px[l.s];if(!t||!t.en||!o||!o.p||t.ex)continue;const k=l.date+l.s;
+  if(o.p>=t.en*1.1&&!alDone.has(k+'T')){alDone.add(k+'T');alertAdd('TARGET',l.s+' reached +10% from its paper entry ('+o.p.toFixed(2)+')',l.s)}
+  if(o.p<=t.en*(l.stop/l.px)&&!alDone.has(k+'S')){alDone.add(k+'S');alertAdd('EXIT',l.s+' fell to its safety exit ('+o.p.toFixed(2)+')',l.s)}}}
+(function(){const b=el('button',null,''),set=()=>{b.textContent=alOn?'ALERTS ON':'ALERTS OFF';b.className=alOn?'g':''};b.id='b-al';b.title='Browser notifications for scout flags and paper-trade exits while this page is open';
+ b.onclick=async()=>{if(!alOn){try{if(window.Notification&&Notification.permission!=='granted')await Notification.requestPermission()}catch(e){}alOn=true}else alOn=false;LS.set('al',alOn?'1':null);set()};set();$('b-help').before(b);
+ const a=el('div');a.id='al';a.hidden=true;$('lv').after(a);
+ if(+(LS.get('cy')||0)<C.id){const n=nV('BUY');if(LS.get('cy'))AL.push({kind:'NEW CYCLE',text:'Cycle '+C.id+': '+n+' buy, '+nV('WATCH')+' wait, '+nV('REJECTED')+' skip.',t:tm(C.ranAt).slice(0,-4)});LS.set('cy',C.id)}})();
+
+// ---------- order ticket (copy-only; orders are placed by the owner in his own broker) ----------
+function ticket(){const d=DS[cur],h=$('d-b');if(!h)return;const old=$('tk-b');if(old)old.remove();const w=el('div');w.id='tk-b';w.style.marginTop='8px';
+ if(d.verdict!=='BUY'){w.append(el('span','m','NO ORDER TICKET · '+VW[d.verdict]+' IS NOT A BUY'));h.append(w);return}
+ const sl=d.stop/100,risk=capI*.005*(caution?.5:1),amt=Math.round(Math.min(risk/sl,capI*.1)),px=(LV.px[cur]&&LV.px[cur].p)||d.px,
+  txt=['ORDER TICKET · '+cur+' ('+d.n+') · research only, not advice','Action: BUY','Amount: ₹'+amt.toLocaleString('en-IN')+' (capital ₹'+capI.toLocaleString('en-IN')+')','Price now: $'+px.toFixed(2),'Safety exit (stop-loss): $'+(d.px*(1-sl)).toFixed(2)+' (−'+d.stop+'%)','Take profit: $'+(d.px*1.1).toFixed(2)+' (+10%)','Most you plan to lose: ₹'+Math.round(amt*sl).toLocaleString('en-IN'),'Planned holding time: '+(d.hold||'up to 40 trading days'),'Place it yourself in Upstox. A return is never guaranteed.'].join('\n');
+ const b=el('button','g','COPY ORDER TICKET'),pre=el('pre','m',txt);pre.style.cssText='white-space:pre-wrap;font:inherit;margin-top:6px';b.onclick=async()=>{try{await navigator.clipboard.writeText(txt);b.textContent='COPIED'}catch(e){b.textContent='SELECT AND COPY BELOW'}setTimeout(()=>b.textContent='COPY ORDER TICKET',2000)};add(w,b,pre);h.append(w)}
+
+// ---------- scout + results-ahead row, and the strategy lab ----------
+(function(){const st=document.createElement('style');
+ st.textContent='#sc{display:grid;grid-template-columns:auto auto auto auto 1fr;gap:0 16px}#sc>*{padding:4px 0;border-bottom:1px solid var(--l);white-space:nowrap}#sc .sx{grid-column:1/-1;white-space:normal;border:0}#sc b{font-weight:500}.th{font-size:9px;letter-spacing:.1em}'
+ +'#er{display:grid;grid-template-columns:62px 1fr;gap:0 10px}#er>*{padding:4px 0;border-bottom:1px solid var(--l)}#er .sx{grid-column:1/-1;border:0}'
+ +'#al{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--l);background:var(--p)}#al[hidden]{display:none}#al button{margin-left:auto;padding:1px 8px}'
+ +'#lb{display:grid;grid-template-columns:minmax(120px,1.4fr) auto minmax(110px,1.2fr) repeat(5,auto);gap:0 16px;overflow-x:auto}#lb>*{padding:4px 0;border-bottom:1px solid var(--l);white-space:nowrap}#lb .cur{color:var(--a)}#lb-h{margin-bottom:8px;max-width:110ch}@media(max-width:900px){#lb{grid-template-columns:repeat(8,auto);gap:0 12px}#sc{gap:0 10px}}';
+ document.head.append(st);
+ const mk=(cls,title,id,help)=>{const p=el('div','pn '+cls),h=el('h2');add(h,el('span',null,title),el('span','m'));h.lastChild.id=id+'-t';const b=el('div');b.id=id;add(p,h,el('p','hp',help),b);return p};
+ const sc=mk('c7','LIVE SCOUT · UNUSUAL MOVES','sc','A stock appears here when today\'s move is at least 2.5 times its normal daily swing. It is the Scout agent\'s rule, checked in your browser every minute while the US market is open. Volume shows shares traded against a usual full day. Worth a look, not a buy. Tap a name to chart it.'),
+  er=mk('c5','RESULTS AHEAD · NEXT 5 WEEKS','er','When tracked companies report their quarterly results. Results cause most big jumps, in both directions. A wavy mark (~) means the date is an estimate.');
+ $('ch').closest('.pn').before(sc,er);
+ const E=C.earn||[],h=$('er');if(!E.length)h.append(el('span','m sx',C.earn?'No tracked company is due to report in the next 5 weeks.':'Not retrieved in this cycle.'));
+ else{const G={};E.forEach(e=>{(G[e[1]]=G[e[1]]||[]).push(e[0])});Object.keys(G).slice(0,10).forEach(k=>{const w=el('span');G[k].forEach(x=>{const d=DS[x],t=el('b',d?'a':'',x);t.style.cssText='font-weight:500;cursor:pointer;margin-right:12px';t.onclick=()=>pin(x);w.append(t)});add(h,el('span','m',+k.slice(3)+' '+MON[k.slice(0,2)-1]),w)});$('er-t').textContent=E.length+' LARGE COMPANIES DUE'}
+ if(C.earnNote)h.append(el('span','m sx',C.earnNote));
+ const L=C.lab;if(L){const lp=mk('c12','STRATEGY LAB · WHICH RULES BEAT A RANDOM DAY','lb','Every row is one way of trading, tested on six years of prices for '+L.stocks.toLocaleString()+' stocks: a signal to buy on, the market mood it was taken in, and an exit plan. EDGE is the average result per trade minus what buying on a random day made with the same exit, in percentage points. A rule only counts if it beat random in BOTH periods: the older years it was tuned on and the newer years it never saw. Past results do not promise future ones.');
+  const hd=el('p');hd.id='lb-h';hd.textContent=L.headline;lp.querySelector('#lb').before(hd);document.querySelector('.grid').append(lp);
+  const RN={JUMP:'BIG JUMP',JUMPVOL:'BIG JUMP + HEAVY VOLUME',BIGJUMP:'HUGE JUMP (4× NORMAL)',GAP:'GAP UP ON VOLUME',GAPHOLD:'GAP UP THAT HELD',BREAKOUT:'NEW YEARLY HIGH',DIP:'DIP IN UPTREND',BASE:'RANDOM DAY'},GN={ALL:'ANY',UP:'HEALTHY',DOWN:'SHAKY'},EN={T10:'+10% · 40 DAYS',T15:'+15% · 40 DAYS',T20:'+20% · 60 DAYS',TRAIL:'TRAILING EXIT · 60 DAYS',TIGHT:'+10%, TIGHT EXIT · 20 DAYS',QUICK:'+7% · 15 DAYS'},g=$('lb');
+  ['RULE','MARKET','EXIT PLAN','TRADES','AVG / TRADE','EDGE OLDER YEARS','EDGE SINCE 2025','WIN RATE'].forEach(x=>g.append(el('span','m th',x)));
+  const row=(a,c)=>{const e=(v)=>el('span',cl(+v),sg(+v)+'PP');g.append(el('span',c,RN[a[0]]||a[0]),el('span',c||'m',GN[a[2]]),el('span',c||'m',EN[a[1]]),el('span','m',(+a[6]).toLocaleString()),el('span',cl(+a[7]),sg(+a[7])+'%'),e(a[5]),e(a[8]),el('span','m',Math.round(a[10])+'%'))};
+  L.cur.forEach(a=>row(a,'cur'));L.top.forEach(a=>row(a,''));$('lb-t').textContent=L.robustN+' OF '+L.tested+' PASS · GOLD ROWS = RULE IN USE NOW'}})();
+window.onPick=()=>{renderAg();sub();ticket()};
+renderAg();brief();renderCards();renderTR();renderScout();ticket();renderAL();tag();if(KEY)start();
 })();

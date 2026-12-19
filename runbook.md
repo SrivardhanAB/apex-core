@@ -70,3 +70,18 @@ Then put the new quant output into data.js as usual and run:  node merge.js "<ra
 it expects the terminal files in /home/claude/terminal and the reports in /home/claude/cycle3). It sets dossier text, verdicts, the
 per-agent tags (d.ag), the short points and appends this cycle's calls to `log`. The website scores every logged call as a paper trade.
 The India panel (india.js) needs no run: it reads Upstox prices in the browser.
+
+
+## ORDER OF WORK (from 19 Dec afternoon) — rules added after cycle 3
+- The Decision agent must NOT start until company.json, insider.json, optimist.json, sceptic.json and risk.json all exist. If an agent is
+  stuck, wait or re-run it; never decide without it. (On 19 Dec a late insider report flipped a Buy to a Wait.)
+- Insider agent: confirm any insider sale in the official filings through Chrome. Open
+  https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=<company CIK>&type=4&owner=include&count=20&output=atom , follow each
+  recent filing to its XML and read: owner, officer title, transaction code (S = sale), shares, price, and the `aff10b5One` flag
+  (1 = pre-planned sale). Say plainly whether each sale was pre-planned.
+- Strategy lab: after the price pull, run lab.js in the same tab (it fills window.__LAB and window.__EARN). Store in data.js as
+  `lab` {stocks,tested,robustN,headline,cur,top,base,worst} (rows are arrays: rule,exit,market,isN,isAvg,isEdge,oosN,oosAvg,oosEdge,hit,win,pf,days)
+  and `earn` [[symbol,"MM-DD",0,"LARGE COMPANY"]] for results due in the next 5 weeks (future dates only), plus `earnNote`.
+  Do not change the rule in use on the strength of the lab alone; the owner decides.
+- The website itself runs the live scout, alerts, order ticket, track record and India panel; nothing to do for those in a run.
+- Email summary: start the first line with "BUY ALERT" if any stock is a Buy, otherwise "NO BUY". List paper trades that hit target or exit.

@@ -46,7 +46,7 @@ function status(){const d=Q['NIFTY 50']&&Q['NIFTY 50'].d,t=$('in-t');let s,c='m'
  if(down&&!d){s='UPSTOX NOT REACHABLE';c='a'}else if(tokBad){s='TOKEN REJECTED · SHOWING CLOSES';c='r'}else if(isOpen()){if(TOK){s='LIVE · 3 SECOND REFRESH';c='g'}else{s='MARKET OPEN · 1-MIN DELAYED · ADD TOKEN FOR LIVE';c='a'}}else s='MARKET CLOSED'+(d?' · CLOSE OF '+(+d.slice(8))+' '+['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][d.slice(5,7)-1]:'')+(TOK?' · TOKEN SAVED':'');
  t.textContent=s;t.className=c}
 function rIdx(){const h=$('in-ix');h.replaceChildren();IDX.forEach(x=>{const v=px(x.s),m=mv(x.s,1),d=el('div');add(d,el('span','m',x.s+' · '+x.n),el('b',null,fmt(v)),el('span',m==null?'m':cl(x.s==='INDIA VIX'?-m:m),m==null?'—':sg(m)+'%'));d.onclick=()=>pin(x.s);h.append(d)})}
-function rHeat(){const n=+$('in-f').value,h=$('in-heat');h.replaceChildren();GRID.forEach(x=>{const v=mv(x.s,n),d=el('div');if(v==null){d.style.background='rgba(201,204,203,.04)';add(d,'—',el('b',null,x.s))}else{const o=Math.min(1,Math.abs(v)/(n===1?4:n===5?9:18));d.style.background='rgba('+(v>=0?'24,160,88':'214,52,66')+','+(.06+o*.5).toFixed(2)+')';add(d,sg(v)+'%',el('b',null,x.s))}d.title=x.n;d.onclick=()=>pin(x.s);h.append(d)})}
+function rHeat(){const n=+$('in-f').value,h=$('in-heat');h.replaceChildren();GRID.forEach(x=>{const v=mv(x.s,n),d=el('div');if(v==null){d.style.background='rgba(201,204,203,.04)';add(d,'—',el('b',null,x.s))}else{const o=Math.min(1,Math.abs(v)/(n===1?4:n===5?9:18));d.style.background='rgba('+(v>=0?'31,214,168':'255,79,147')+','+(.06+o*.5).toFixed(2)+')';add(d,sg(v)+'%',el('b',null,x.s))}d.title=x.n;d.onclick=()=>pin(x.s);h.append(d)})}
 $('in-f').onchange=rHeat;
 
 // ---------- charts ----------
@@ -58,10 +58,10 @@ function card(pn){const x=BY[pn.s],box=el('div','cc'),hd=el('div','hd'),pe=el('b
  RG.forEach(g=>{const b=el('button',pn.r===g[0]?'on':'',g[0]);b.onclick=()=>{pn.r=g[0];save();[...rg.children].forEach(c=>c.classList.toggle('on',c===b));load()};rg.append(b)});add(box,hd,rg,svg,rd);
  let pts=[],note='',lab='',day=false;
  function head(){const v=px(x.s),m=mv(x.s,1);pe.textContent=(x.k.startsWith('NSE_EQ')?'₹':'')+fmt(v);if(m!=null){ce.textContent=sg(m)+'%';ce.className=cl(m)}}
- function draw(){svg.replaceChildren();rd.textContent='';if(pts.length<2){sv(svg,'text',{x:150,y:62,fill:'#6c7a88','text-anchor':'middle'},note||'LOADING');return}
-  const v=pts.map(q=>q[1]),lo=Math.min(...v),hi=Math.max(...v),sp=(hi-lo)||1,W=300,H=120,R=52,X=i=>i/(v.length-1)*(W-R),Y=q=>H-8-(q-lo)/sp*(H-18),c=v[v.length-1]>=v[0]?'#3e9c6c':'#b9524f',str=v.map((q,i)=>X(i).toFixed(1)+','+Y(q).toFixed(1)).join(' '),chg=+((v[v.length-1]/v[0]-1)*100).toFixed(1),base=lab+' · '+sg(chg)+'%';
-  sv(svg,'polygon',{points:'0,'+H+' '+str+' '+(W-R)+','+H,fill:c,opacity:.1});sv(svg,'polyline',{points:str,fill:'none',stroke:c,'stroke-width':1.2});sv(svg,'text',{x:W-R+4,y:Y(hi)+8,fill:'#6c7a88'},fmt(hi));sv(svg,'text',{x:W-R+4,y:Y(lo)-1,fill:'#6c7a88'},fmt(lo));
-  rd.textContent=base;const dot=sv(svg,'circle',{r:2.5,fill:'#6f9bc4',visibility:'hidden'});
+ function draw(){svg.replaceChildren();rd.textContent='';if(pts.length<2){sv(svg,'text',{x:150,y:62,fill:'#7d8bb8','text-anchor':'middle'},note||'LOADING');return}
+  const v=pts.map(q=>q[1]),lo=Math.min(...v),hi=Math.max(...v),sp=(hi-lo)||1,W=300,H=120,R=52,X=i=>i/(v.length-1)*(W-R),Y=q=>H-8-(q-lo)/sp*(H-18),c=v[v.length-1]>=v[0]?'#1fd6a8':'#ff4f93',str=v.map((q,i)=>X(i).toFixed(1)+','+Y(q).toFixed(1)).join(' '),chg=+((v[v.length-1]/v[0]-1)*100).toFixed(1),base=lab+' · '+sg(chg)+'%';
+  sv(svg,'polygon',{points:'0,'+H+' '+str+' '+(W-R)+','+H,fill:c,opacity:.1});sv(svg,'polyline',{points:str,fill:'none',stroke:c,'stroke-width':1.2});sv(svg,'text',{x:W-R+4,y:Y(hi)+8,fill:'#7d8bb8'},fmt(hi));sv(svg,'text',{x:W-R+4,y:Y(lo)-1,fill:'#7d8bb8'},fmt(lo));
+  rd.textContent=base;const dot=sv(svg,'circle',{r:2.5,fill:'#4a78ff',visibility:'hidden'});
   svg.onpointermove=e=>{const r=svg.getBoundingClientRect(),i=Math.max(0,Math.min(v.length-1,Math.round((e.clientX-r.left)/r.width*W/(W-R)*(v.length-1))));dot.setAttribute('cx',X(i));dot.setAttribute('cy',Y(v[i]));dot.setAttribute('visibility','visible');rd.textContent=new Date(pts[i][0]).toLocaleString('en-GB',Object.assign({timeZone:'Asia/Kolkata',day:'2-digit',month:'short'},day?{year:'2-digit'}:{hour:'2-digit',minute:'2-digit'})).toUpperCase()+' · '+fmt(v[i])};
   svg.onpointerleave=()=>{dot.setAttribute('visibility','hidden');rd.textContent=base}}
  async function load(){pts=[];note='';draw();const g=RG.find(q=>q[0]===pn.r);day=g[1]==='days';

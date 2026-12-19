@@ -29,7 +29,7 @@ function paint(){pt=0;for(const s of dirty){const o=LV.px[s],t=o.p.toFixed(2);
 async function poll(list){for(let i=0;i<list.length;i+=150){const j=await api(DATA+'/snapshots?feed=iex&symbols='+list.slice(i,i+150).map(s=>encodeURIComponent(toA(s))).join(',')),m=j.snapshots||j;
   for(const k in m){const v=m[k];if(!v)continue;const lt=v.latestTrade,db=v.dailyBar,pb=v.prevDailyBar,p=(lt&&lt.p)||(db&&db.c);let pc=pb&&pb.c;if(lt&&db&&nyd(lt.t)>nyd(db.t))pc=db.c;setPx(fromA(k),p,pc,lt&&Date.parse(lt.t));if(db&&LV.px[fromA(k)])LV.px[fromA(k)].v=db.v}}}
 function fail(e){if(e&&(e.status===401||e.status===403)){state='bad';$('lv-m').textContent='KEY REJECTED. CHECK BOTH VALUES.';$('lv').hidden=false}else if(e&&!e.status){blocked=true}tag()}
-async function fullPoll(){if(!KEY||state==='bad')return;try{await poll([...new Set([...UNI,...pins.map(p=>p.s)])]);blocked=false;if(!LV.on){LV.on=true;$('lv').hidden=true}if(!heatSet){heatSet=1;$('f-heat').value='1'}heat();tape();live();tag();scoutHist().then(renderScout);checkAlerts()}catch(e){fail(e)}}
+async function fullPoll(){if(!KEY||state==='bad')return;try{await poll([...new Set([...UNI,...pins.map(p=>p.s)])]);blocked=false;if(!LV.on){LV.on=true;$('lv').hidden=true}if(!heatSet){heatSet=1;$('f-heat').value='1'}heat();tape();live();tag();scoutHist().then(()=>{renderScout();if(window.onFan)window.onFan()});checkAlerts()}catch(e){fail(e)}}
 setInterval(()=>{if(KEY&&isExt())fullPoll()},60000);
 setInterval(()=>{if(KEY&&state!=='bad'&&wsState==='busy'&&isExt())poll(watch()).catch(()=>{})},5000);
 
@@ -72,11 +72,11 @@ function card(pin){const s=pin.s,box=el('div','cc'),hd=el('div','hd'),px=el('b',
  RG.forEach(g=>{const b=el('button',pin.r===g[0]?'on':'',g[0]);b.onclick=()=>{pin.r=g[0];savePins();[...rg.children].forEach(c=>c.classList.toggle('on',c===b));load()};rg.append(b)});
  add(box,hd,rg,svg,rd);
  let pts=[],note='',kind='',lab='',dt=0;
- function draw(){svg.replaceChildren();rd.textContent='';rd.className='rd';if(pts.length<2){sv(svg,'text',{x:150,y:58,fill:'#6c7a88','text-anchor':'middle'},note||'LOADING');return}
-  const v=pts.map(p=>p[1]),lo=Math.min(...v),hi=Math.max(...v),sp=(hi-lo)||1,W=300,H=110,R=48,X=i=>i/(v.length-1)*(W-R),Y=q=>H-8-(q-lo)/sp*(H-18),c=v[v.length-1]>=v[0]?'#3e9c6c':'#b9524f',str=v.map((q,i)=>X(i).toFixed(1)+','+Y(q).toFixed(1)).join(' '),chg=+((v[v.length-1]/v[0]-1)*100).toFixed(1);
+ function draw(){svg.replaceChildren();rd.textContent='';rd.className='rd';if(pts.length<2){sv(svg,'text',{x:150,y:58,fill:'#7d8bb8','text-anchor':'middle'},note||'LOADING');return}
+  const v=pts.map(p=>p[1]),lo=Math.min(...v),hi=Math.max(...v),sp=(hi-lo)||1,W=300,H=110,R=48,X=i=>i/(v.length-1)*(W-R),Y=q=>H-8-(q-lo)/sp*(H-18),c=v[v.length-1]>=v[0]?'#1fd6a8':'#ff4f93',str=v.map((q,i)=>X(i).toFixed(1)+','+Y(q).toFixed(1)).join(' '),chg=+((v[v.length-1]/v[0]-1)*100).toFixed(1);
   sv(svg,'polygon',{points:'0,'+H+' '+str+' '+(W-R)+','+H,fill:c,opacity:.1});sv(svg,'polyline',{points:str,fill:'none',stroke:c,'stroke-width':1.2});
-  sv(svg,'text',{x:W-R+4,y:Y(hi)+8,fill:'#6c7a88'},hi.toFixed(2));sv(svg,'text',{x:W-R+4,y:Y(lo)-1,fill:'#6c7a88'},lo.toFixed(2));
-  const base=lab+' · '+sg(chg)+'%';rd.textContent=base;const dot=sv(svg,'circle',{r:2.5,fill:'#6f9bc4',visibility:'hidden'});
+  sv(svg,'text',{x:W-R+4,y:Y(hi)+8,fill:'#7d8bb8'},hi.toFixed(2));sv(svg,'text',{x:W-R+4,y:Y(lo)-1,fill:'#7d8bb8'},lo.toFixed(2));
+  const base=lab+' · '+sg(chg)+'%';rd.textContent=base;const dot=sv(svg,'circle',{r:2.5,fill:'#4a78ff',visibility:'hidden'});
   svg.onpointermove=e=>{const r=svg.getBoundingClientRect(),i=Math.max(0,Math.min(v.length-1,Math.round((e.clientX-r.left)/r.width*W/(W-R)*(v.length-1))));dot.setAttribute('cx',X(i));dot.setAttribute('cy',Y(v[i]));dot.setAttribute('visibility','visible');
    const t=pts[i][0];rd.textContent=(t?new Date(t).toLocaleString('en-GB',kind==='day'?{day:'2-digit',month:'short',year:'2-digit'}:{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}).toUpperCase():((v.length-1-i)*3)+' SESSIONS AGO')+' · '+v[i].toFixed(2)};
   svg.onpointerleave=()=>{dot.setAttribute('visibility','hidden');rd.textContent=base}}
@@ -101,7 +101,7 @@ function show(){qr.replaceChildren();qr.hidden=false;if(!res.length){const d=el(
  res.forEach((e,i)=>{const r=el('div','qr'+(i===hi?' on':''));add(r,el('b',DS[e[0]]?'a':'',e[0]),el('span','m',e[1]||(SI[e[0]]?'LARGE US STOCK':'')),el('span','m',DS[e[0]]?'RESEARCHED':pins.some(p=>p.s===e[0])?'PINNED':''));r.onmousedown=ev=>{ev.preventDefault();pin(e[0])};qr.append(r)})}
 function pin(s){q.value='';qr.hidden=true;q.blur();const i=pins.findIndex(p=>p.s===s);if(i>=0)pins.unshift(pins.splice(i,1)[0]);else{pins.unshift({s,r:KEY?'1D':'3M'});if(pins.length>6)pins.pop()}
  savePins();renderCards();sub();if(KEY&&state!=='bad')poll([s]).catch(()=>{});if(DS[s])pick(s);$('ch').scrollIntoView({block:'center',behavior:'smooth'})}
-q.oninput=()=>find(q.value);q.onfocus=()=>{loadNames();if(q.value)find(q.value)};q.onblur=()=>setTimeout(()=>{qr.hidden=true},150);
+window.pinStock=pin;q.oninput=()=>find(q.value);q.onfocus=()=>{loadNames();if(q.value)find(q.value)};q.onblur=()=>setTimeout(()=>{qr.hidden=true},150);
 q.onkeydown=e=>{if(e.key==='Enter'&&res[hi]){pin(res[hi][0])}else if(e.key==='Escape'){q.value='';qr.hidden=true}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(res.length){hi=(hi+(e.key==='ArrowDown'?1:res.length-1))%res.length;show()}}};
 addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();q.focus()}});
 
@@ -163,12 +163,12 @@ setInterval(()=>{if(LV.on&&isExt())renderTR()},5000);
 // A stock is flagged when today's move is at least 2.5x its normal daily swing (60 sessions), the same rule the Scout agent uses.
 const SC={};let scBusy=false,scTried='';
 async function scoutHist(){const day=nyd(Date.now());if(scBusy||!KEY||state==='bad'||blocked||Object.keys(SC).length||scTried===day)return;
- try{const c=JSON.parse(LS.get('sc')||'null');if(c&&c.day===day){Object.assign(SC,c.d);return}}catch(e){}
+ try{const c=JSON.parse(LS.get('sc')||'null');if(c&&c.day===day&&c.f){Object.assign(SC,c.d);window.__FAN={day:c.mx,f:c.f};return}}catch(e){}
  scBusy=true;scTried=day;const H={},syms=SPH.map(p=>p.s),start=new Date(Date.now()-100*864e5).toISOString();let mx='';
  try{for(let i=0;i<syms.length;i+=100){let tok=null;do{const j=await api(DATA+'/bars?symbols='+syms.slice(i,i+100).map(s=>encodeURIComponent(toA(s))).join(',')+'&timeframe=1Day&start='+start+'&limit=10000&adjustment=split&feed=iex'+(tok?'&page_token='+encodeURIComponent(tok):''));
     for(const k in j.bars||{}){const a=H[fromA(k)]||(H[fromA(k)]=[]);for(const b of j.bars[k]){const d=nyd(b.t);if(d>mx)mx=d;a.push([b.c,b.v,d])}}tok=j.next_page_token}while(tok)}
   for(const s in H){const a=H[s].filter(b=>b[2]<mx);if(a.length<40)continue;const r=[];for(let i=Math.max(1,a.length-60);i<a.length;i++)r.push(a[i][0]/a[i-1][0]-1);const m=r.reduce((x,y)=>x+y,0)/r.length,sd=Math.sqrt(r.reduce((x,y)=>x+(y-m)**2,0)/(r.length-1)),v=a.slice(-20).reduce((x,b)=>x+b[1],0)/Math.min(20,a.length);if(sd>0)SC[s]=[+(sd*100).toFixed(2),Math.round(v)]}
-  LS.set('sc',JSON.stringify({day,d:SC}))}catch(e){}scBusy=false}
+  const F={};for(const s in H){const a=H[s];if(a.length<22)continue;const b=a.slice(-21),b0=b[0][0];F[s]=b.slice(1).map(q=>Math.round((q[0]/b0-1)*1000))}window.__FAN={day:mx,f:F};LS.set('sc',JSON.stringify({day,d:SC,f:F,mx}))}catch(e){}scBusy=false}
 const scSeen=new Set();let scFirst=true;
 function scoutRows(){const out=[];for(const s in SC){const d1=LV.d1(s);if(d1==null)continue;const x=d1/SC[s][0];if(Math.abs(x)>=2.5){const o=LV.px[s];out.push({s,d1,x,v:o&&o.v&&SC[s][1]?o.v/SC[s][1]:null})}}return out.sort((a,b)=>b.x-a.x)}
 function renderScout(){const h=$('sc');if(!h)return;h.replaceChildren();const t=$('sc-t');

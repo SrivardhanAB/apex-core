@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>APEX//CORE research terminal</title>
+<meta name="claude:search" content="A dense one-page quant trading terminal showing a real research cycle on about 1,200 US stocks. Panels show signal counts, a price chart with stop and target, idea range bars, a rotating 3D cloud of stock moves, a heat grid of the largest companies, a breadth tape, backtest edge by market regime and year, and a ten-agent log. Near-black with green, red and amber, monospaced labels, like a hedge fund trading screen.">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* layout: one page, 12-column grid of thin-bordered panels around a central 3D market cloud */
+:root{color-scheme:dark;--bg:#050606;--p:#090a0b;--l:#17191b;--g:#3e9c6c;--g2:#2c6e4d;--r:#b9524f;--a:#a8884a;--t:#c9cccb;--m:#6b716f;--f:"JetBrains Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;margin:0}html,body{background:var(--bg);overflow-x:hidden}body{color:var(--t);font:11px/1.4 var(--f);font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:var(--t);background:var(--p);border:1px solid var(--l);padding:3px 8px;cursor:pointer}button:hover,button:focus-visible,select:focus-visible{border-color:var(--a);outline:none}
+.g{color:var(--g)}.r{color:var(--r)}.a{color:var(--a)}.m{color:var(--m)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--l)}.brand{font-weight:500;font-size:13px;letter-spacing:.14em;color:#e8eaea}
+.bar b{font-weight:500}.sp{margin-left:auto}.tag{border:1px solid var(--l);padding:0 5px;font-size:10px}
+input{font:inherit;color:var(--t);background:var(--p);border:1px solid var(--l);padding:3px 8px;min-width:0}input:focus-visible{border-color:var(--a);outline:none}input::placeholder{color:var(--m)}
+.srch{position:relative}#q{width:150px}#q-r{position:absolute;z-index:9;right:0;top:100%;margin-top:3px;background:var(--p);border:1px solid var(--l);width:300px;max-width:92vw;max-height:320px;overflow:auto}
+.qr{display:grid;grid-template-columns:58px 1fr auto;gap:8px;padding:6px 8px;cursor:pointer;border-bottom:1px solid var(--l)}.qr:hover,.qr.on{background:#101213}.qr b{font-weight:500}.qr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lv{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--l);background:var(--p)}#lv[hidden]{display:none}#lv input{width:210px}
+.fu{color:#5fc08f!important}.fd{color:#d9716d!important}
+@media(max-width:900px){.srch{flex:1 1 100%;order:9}#q{width:100%}#q-r{left:0;right:auto;width:100%}#lv input{flex:1 1 100%}}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;padding:6px}
+.pn{background:var(--p);border:1px solid var(--l);padding:8px;min-width:0;position:relative;overflow:hidden}
+.c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
+h2{font:500 10px var(--f);letter-spacing:.14em;color:var(--t);margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}h2::before{content:"•";color:var(--a);margin-right:6px}h2 span:first-child{margin-right:auto}
+.hp{display:none;color:var(--a);font-size:11px;margin:-2px 0 8px;letter-spacing:0;text-transform:none;line-height:1.45}body.help .hp{display:block}
+svg{display:block;width:100%;height:auto}svg text{font:400 10px var(--f)}
+@media(max-width:900px){.c3,.c4,.c5,.c7,.c8{grid-column:span 12}}
+</style>
+<div class="bar"><span class="brand">APEX//CORE</span><span class="m">CYCLE <b class="g" id="b-cy"></b></span><span class="m">SCREENED <b id="b-un"></b></span><span class="m">S&amp;P <b id="b-spy"></b></span><span class="tag" id="b-reg"></span><span class="m" id="b-mk"></span><span class="m" id="b-age"></span><span class="sp"></span><span class="srch"><input id="q" placeholder="SEARCH ANY STOCK" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Search any stock"><div id="q-r" hidden></div></span><button id="b-live">CONNECT LIVE</button><button id="b-help" aria-pressed="false">? EXPLAIN</button></div>
+<div id="lv" hidden><span class="m">FREE ALPACA PAPER KEY · SAVED ONLY IN THIS BROWSER · CANNOT MOVE MONEY</span><input id="lv-k" placeholder="KEY ID" autocomplete="off" spellcheck="false" aria-label="Alpaca key ID"><input id="lv-s" type="password" placeholder="SECRET" autocomplete="off" aria-label="Alpaca secret"><button id="lv-go">CONNECT</button><button id="lv-off">DISCONNECT</button><span id="lv-m" class="m"></span></div>
+
+<div class="grid">
+<style>.big{font:500 46px/1 var(--f);color:#e8eaea;letter-spacing:-.02em}.kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px}.kv b{font-weight:500;text-align:right}</style>
+<div class="pn c3"><h2><span>ENGINE STATUS</span><span class="m">CYCLE DONE</span></h2><p class="hp">How many stocks moved unusually this week, and what the checks decided.</p>
+<div class="big" id="s-big"></div><div class="m" style="margin:2px 0 8px">SIGNALS FOUND</div><div class="kv" id="s-kv"></div><svg id="s-spy" viewBox="0 0 300 60" style="margin-top:8px" role="img" aria-label="S&P 500 ETF last 90 sessions"></svg></div>
+
+<div class="pn c4"><h2><span id="c-h">PRICE</span><span class="m" id="c-px"></span></h2><p class="hp">The selected stock's price. Green line: take profit. Red line: safety exit. Tap any stock elsewhere to change it.</p><svg id="c-svg" viewBox="0 0 420 210" role="img" aria-label="Selected stock price with target and stop"></svg><div class="m" id="c-rd" style="margin-top:4px;min-height:15px"></div></div>
+
+<style>.lc{display:grid;grid-template-columns:44px 54px 1fr 62px;gap:5px 8px;align-items:center;cursor:pointer}.lc .tr{height:12px;position:relative;border-top:1px solid var(--l);margin-top:6px}.lc .tr i{position:absolute;top:-5px;width:2px;height:10px}.lc .tr u{position:absolute;top:-2px;height:4px;text-decoration:none}</style>
+<div class="pn c5"><h2><span>IDEA LIFECYCLE · EXIT → PRICE → TARGET</span><span class="m">10 RESEARCHED</span></h2><p class="hp">Each researched stock on one line. Red tick: where you would exit. White: price now. Green: +10% take profit. Amber: where analysts think it is worth.</p><div id="lc"></div></div>
+
+<style>#ag{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:6px}.ac{grid-column:span 5}.ac.mk{grid-column:span 6}@media(max-width:900px){#ag{grid-template-columns:1fr 1fr}.ac,.ac.mk{grid-column:auto}}.ac{border:1px solid var(--l);padding:7px;cursor:pointer;min-width:0;text-align:left;display:block;width:100%;background:none}.ac.on{border-color:var(--a)}.ac b{display:block;font-weight:500;letter-spacing:.08em;font-size:10px}.ac span{display:block}.ac .o{color:var(--t);margin:3px 0 4px;min-height:30px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}#ag-d{margin-top:8px}#ag-d:empty{display:none}#ag-d p{margin:4px 0;padding-left:8px;border-left:2px solid var(--l);max-width:110ch}#ag-d a,.nb a{color:var(--a);text-decoration:none}</style>
+<div class="pn c12"><h2><span>AGENTS · ONE JOB EACH · TAP FOR THE FULL REPORT</span><span class="m" id="ag-t"></span></h2><p class="hp">Eleven AI workers, one job each. The first five look at the whole market. The other six report on the stock you have selected. The Sceptic and the Risk manager can block a trade. Each card shows the latest finding and when it was made.</p><div id="ag"></div><div id="ag-d"></div></div>
+
+<style>#ch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}@media(max-width:900px){#ch{grid-template-columns:1fr}}.cc{border:1px solid var(--l);padding:7px;min-width:0}.cc .hd{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.cc .hd b{font-weight:500;color:#e8eaea}.cc .nm{color:var(--m);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 60px;min-width:0}.cc .rg2{display:flex;gap:3px;margin:5px 0}.cc .rg2[hidden]{display:none}.cc svg text{font-size:8px}.cc button{padding:1px 6px;font-size:10px}.cc button.on{border-color:var(--a);color:var(--a)}.cc .rd{color:var(--m);min-height:15px}</style>
+<div class="pn c12"><h2><span>CHARTS · SEARCH ABOVE TO ADD ANY STOCK</span><span class="m" id="ch-t"></span></h2><p class="hp">Your pinned price charts, up to six. Type a name or ticker in the search box at the top to add one. 1D is today in 5-minute steps, 5D is the week, 3M and 1Y are daily closes.</p><div id="ch"></div></div>
+
+<style>#cloud{width:100%;height:470px;display:block;cursor:crosshair;touch-action:pan-y}@media(max-width:900px){#cloud{height:360px}}</style>
+<div class="pn c8"><h2><span id="cl-t">MARKET SPHERE</span><span class="m" id="cl-h"></span></h2><p class="hp">Every spike is one stock. Stocks near the top are furthest above their 200-day average (strong long-term trend), near the bottom furthest below. Spike length is today's move: green up, red down. The gold ring marks where stocks cross their 200-day average. Gold dots were flagged this week; the white ring is the Buy. Left: why stocks were flagged. Right: what the checks decided.</p><canvas id="cloud"></canvas></div>
+
+<style>#heat{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}#heat div{padding:5px 2px;text-align:center;font-size:10px;line-height:1.25;color:#dfe3e2}#heat b{display:block;font-weight:500;font-size:9px;opacity:.85}
+.ds b{font-weight:500}.ds li{list-style:none;padding:2px 0 2px 8px;border-left:2px solid currentColor;margin:3px 0}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}</style>
+<div class="pn c4" style="display:flex;flex-direction:column;gap:8px"><div><h2><span>HEAT GRID · LARGEST COMPANIES</span><select id="f-heat" aria-label="Period"><option value="1">1D</option><option value="2" selected>5D</option><option value="3">20D</option></select></h2><p class="hp">The biggest US companies. Green rose, red fell, brighter means a bigger move.</p><div id="heat"></div></div>
+<div class="ds"><h2><span id="d-h">DOSSIER</span><span class="tag" id="d-v"></span></h2><p class="hp">The short version of the research on the selected stock: what happened, the points for, and the points against.</p><div id="d-b"></div></div></div>
+
+<div class="pn c12"><h2><span>BREADTH TAPE · TODAY'S MOVE, LARGEST TO SMALLEST COMPANY</span><span class="m" id="t-h"></span></h2><p class="hp">One bar per big company. Up bars rose today, down bars fell. The line is the S&amp;P 500 over the last 90 sessions.</p><svg id="tape" viewBox="0 0 1200 110" preserveAspectRatio="none" style="height:110px" role="img" aria-label="Today's move for each large company"></svg></div>
+
+<style>.yr{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;height:92px;align-items:end;margin-top:8px}.yr div{display:flex;gap:3px;align-items:flex-end;justify-content:center;height:100%;border-bottom:1px solid var(--l);position:relative}.yr i{width:14px;background:#c9cccb}.yr i.b{background:#2a2d2f}.yr i.n{background:var(--r)}.yr span{position:absolute;bottom:-16px;font-size:9px;color:var(--m)}
+.rg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.rg div{border:1px solid var(--l);padding:6px}.rg b{display:block;font:500 18px var(--f)}</style>
+<div class="pn c5"><h2><span>MODEL EDGE · BIG JUMP VS RANDOM DAY</span><span class="m">BACKTEST</span></h2><p class="hp">Does the main rule beat buying on a random day? Top: results when the market is shaky versus healthy. Bottom: average % per trade each year (green = rule, grey = random).</p><div class="rg" id="rg"></div><div class="yr" id="yr"></div><div style="height:20px"></div></div>
+
+<style>.nb{display:grid;grid-template-columns:46px 1fr;gap:0 8px}.nb>*{padding:4px 0;border-bottom:1px solid var(--l)}.nb b{font-weight:500}</style>
+<div class="pn c7"><h2><span>DAILY BRIEF · NEWS ON YOUR TEN STOCKS</span><span class="m" id="nb-t"></span></h2><p class="hp">One line of fresh news per researched stock, found by the Daily news agent. Green is good news, red is bad. The arrow opens the source.</p><div class="nb" id="nb"></div></div></div>
+</div>
+<style>.tick{overflow:hidden;border-top:1px solid var(--l);white-space:nowrap;padding:5px 0}.tick div{display:inline-block;animation:mq 90s linear infinite;padding-left:100%}.tick span{margin-right:28px}@keyframes mq{to{transform:translateX(-100%)}}
+#gl{display:none;padding:10px;columns:3 260px;gap:24px;border-top:1px solid var(--l)}body.help #gl{display:block}#gl p{break-inside:avoid;margin-bottom:8px;color:var(--m)}#gl b{color:var(--a);font-weight:500}</style>
+<div id="gl"></div>
+<div class="tick" aria-hidden="true"><div id="tk"></div></div>
+
+<script src="data.js"></script>
+<script src="sphere.js"></script>
+<script src="agents.js"></script>
+<script>
+const C=window.CYCLE,E=C.ext,$=i=>document.getElementById(i),sg=v=>(v>0?'+':'')+v,cl=v=>v>0?'g':v<0?'r':'m';
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},add=(p,...k)=>{p.append(...k);return p};
+const NS='http://www.w3.org/2000/svg',sv=(p,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;p.append(e);return e};
+const st=Object.fromEntries(C.stats.map(s=>[s[0],s])),J=st.JUMP[2],B=st.BASELINE[2],caution=C.market.spyVs200<0,nV=v=>C.dossiers.filter(d=>d.verdict===v).length;
+const VW={BUY:'BUY',WATCH:'WAIT',REJECTED:'SKIP'},vc={BUY:'g',WATCH:'a',REJECTED:'m'},vcol={BUY:'#3e9c6c',WATCH:'#a8884a',REJECTED:'#6b716f'},up=d=>+((d.tgt/d.px-1)*100).toFixed(1);
+const PN={JUMP:'BIG JUMP',VOLSPIKE:'HEAVY BUYING',BREAKOUT:'NEW HIGH',TREND:'STRONG TREND',DIP:'DIP IN UPTREND'};
+const S=C.short;
+const LV={px:{},on:false,d1:s=>{const o=LV.px[s];return o&&o.p&&o.pc?+((o.p/o.pc-1)*100).toFixed(1):null}};
+let cur=(C.dossiers.find(d=>d.verdict==='BUY')||C.dossiers[0]).s;
+// bar
+$('b-cy').textContent=C.id;$('b-un').textContent=C.universe.toLocaleString();{const e=el('span',null,C.market.spy.toFixed(2));e.dataset.px='SPY';add($('b-spy'),e,' ')}$('b-spy').append(el('span',cl(C.market.spyVs200),sg(C.market.spyVs200)+'% VS 200D'));
+const rg0=$('b-reg');rg0.textContent=caution?'REGIME CAUTION · SIZES HALVED':'REGIME RISK-ON';rg0.classList.add(caution?'a':'g');
+function live(){const now=new Date(),ny=new Date(now.toLocaleString('en-US',{timeZone:'America/New_York'})),d=ny.getDay(),mn=ny.getHours()*60+ny.getMinutes(),open=d>=1&&d<=5&&mn>=570&&mn<960,age=(now-new Date(E.closeET))/36e5;
+ $('b-mk').textContent='US MARKET '+(open?'OPEN':'CLOSED');$('b-mk').className=open?'g':'m';if(LV.on){$('b-age').textContent='PRICES LIVE · IEX FEED'+(LV.last?' · LAST TICK '+new Date(LV.last).toLocaleTimeString('en-GB'):'');$('b-age').className='g';return}const stale=open||age>80;$('b-age').textContent='PRICES '+(+C.asOf.slice(8))+' '+['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][C.asOf.slice(5,7)-1]+' CLOSE · '+(age<48?Math.max(0,Math.round(age))+'H OLD':Math.round(age/24)+'D OLD')+(stale?' · STALE, RE-RUN':'');$('b-age').className=stale?'a':'m'}
+live();setInterval(live,60000);
+// status
+$('s-big').textContent=C.candidates;[['BUY',nV('BUY'),'g'],['WAIT',nV('WATCH'),'a'],['SKIP',nV('REJECTED'),'m'],['HIT +10% BEFORE EXIT',J[1]+'%',''],['MODEL EDGE VS RANDOM',sg(+(J[4]-B[4]).toFixed(1))+'PP','g'],['AVG PER TRADE',sg(J[4])+'%','g']].forEach(([k,v,c])=>$('s-kv').append(el('span','m',k),el('b',c,v)));
+(function(){const s=$('s-spy'),a=E.spy,lo=Math.min(...a),hi=Math.max(...a),x=i=>i/(a.length-1)*300,y=v=>56-(v-lo)/(hi-lo)*50,pts=a.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' '),c=a[a.length-1]>=a[0]?'#3e9c6c':'#b9524f';sv(s,'polygon',{points:'0,60 '+pts+' 300,60',fill:c,opacity:.12});sv(s,'polyline',{points:pts,fill:'none',stroke:c,'stroke-width':1.2})})();
+// price chart
+function chart(){const d=C.dossiers.find(x=>x.s===cur),s=$('c-svg'),lp=LV.px[cur]&&LV.px[cur].p,now=lp||d.px;let sp=E.spark[cur];s.replaceChildren();$('c-h').textContent=cur+' · LAST 90 SESSIONS'+(lp?' + LIVE':'');$('c-px').textContent=now.toFixed(2);$('c-rd').textContent='';if(sp&&lp)sp=[...sp,lp];
+ if(!sp){sv(s,'text',{x:210,y:105,fill:'#6b716f','text-anchor':'middle'},'PRICE SERIES NOT PULLED THIS RUN');return}
+ const stp=d.px*(1-d.stop/100),tg=d.px*1.1,lo=Math.min(...sp,stp)*.98,hi=Math.max(...sp,tg)*1.02,W=420,H=210,R=74,x=i=>i/(sp.length-1)*(W-R),y=v=>H-14-(v-lo)/(hi-lo)*(H-24);
+ [.25,.5,.75].forEach(k=>sv(s,'line',{x1:0,x2:W-R,y1:14+k*(H-28),y2:14+k*(H-28),stroke:'#111314'}));
+ [[tg,'#3e9c6c','TGT '],[stp,'#b9524f','EXIT ']].forEach(([v,c,l])=>{sv(s,'line',{x1:0,x2:W-R,y1:y(v),y2:y(v),stroke:c,'stroke-dasharray':'3 3'});sv(s,'text',{x:W-R+5,y:y(v)+3,fill:c},l+v.toFixed(2))});
+ const pts=sp.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ');sv(s,'polyline',{points:pts,fill:'none',stroke:'#c9cccb','stroke-width':1.3});
+ sv(s,'text',{x:W-R+5,y:y(now)+3.5,fill:'#e8eaea'},(lp?'LIVE ':'NOW ')+now.toFixed(2));
+ const dot=sv(s,'circle',{r:3,fill:'#a8884a',visibility:'hidden'});s.onpointermove=e=>{const r=s.getBoundingClientRect(),i=Math.max(0,Math.min(sp.length-1,Math.round((e.clientX-r.left)/r.width*W/(W-R)*(sp.length-1))));dot.setAttribute('cx',x(i));dot.setAttribute('cy',y(sp[i]));dot.setAttribute('visibility','visible');$('c-rd').textContent=((sp.length-1-i)*3||0)+' SESSIONS AGO · '+sp[i].toFixed(2)};s.onpointerleave=()=>{dot.setAttribute('visibility','hidden');$('c-rd').textContent=''}}
+// lifecycle
+function life(){const p=$('lc');p.replaceChildren();const lo=-20,hi=45,pos=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100))+'%';C.dossiers.forEach(d=>{const r=el('div','lc'),tr=el('div','tr'),u=el('u');u.style.cssText=`left:${pos(-d.stop)};width:calc(${pos(10)} - ${pos(-d.stop)});background:${vcol[d.verdict]};opacity:${d.s===cur?.9:.45}`;tr.append(u);
+ [[-d.stop,'#b9524f'],[0,'#fff'],[10,'#3e9c6c'],[up(d),'#a8884a']].forEach(([v,c])=>{const i=el('i');i.style.left=pos(v);i.style.background=c;tr.append(i)});
+ const pxe=el('span','m',((LV.px[d.s]&&LV.px[d.s].p)||d.px).toFixed(2));pxe.dataset.px=d.s;add(r,el('b',d.s===cur?'a':'',d.s),pxe,tr,el('span',vc[d.verdict],VW[d.verdict]+' '+d.conv.toFixed(1)));r.firstChild.style.fontWeight=500;r.onclick=()=>pick(d.s);p.append(r)})}
+// dossier
+function doss(){const d=C.dossiers.find(x=>x.s===cur),x=S[d.s],b=$('d-b'),ow=E.own[d.s],k=d.setups.split(' + ')[0];$('d-h').textContent='DOSSIER · '+d.n.toUpperCase();const v=$('d-v');v.textContent=VW[d.verdict];v.className='tag '+vc[d.verdict];b.replaceChildren();
+ const kv=el('div','kv');[['POSSIBLE GAIN (ANALYSTS)',sg(up(d))+'%',cl(up(d)-10)],['SAFETY EXIT','−'+d.stop+'%','r'],['SIMILAR TRADES HIT +10%',(st[k]||st.JUMP)[2][1]+' IN 100',''],['OWN RECORD',ow?Math.round(ow[1]/100*ow[0])+' OF '+ow[0]+' JUMPS':'—','']].forEach(([a,c,e])=>kv.append(el('span','m',a),el('b',e,c)));
+ const two=el('div','two'),a=el('ul','g'),c=el('ul','r');a.style.padding=c.style.padding=0;x.u.forEach(t=>a.append(el('li',null,t)));x.d.forEach(t=>c.append(el('li',null,t)));a.querySelectorAll('li').forEach(l=>l.style.color='#c9cccb');c.querySelectorAll('li').forEach(l=>l.style.color='#c9cccb');
+ const cp=el('p',null,x.c);cp.style.margin='6px 0';d.src.forEach(s=>{const l=el('a','a',' ↗');l.href=s[1];l.target='_blank';l.rel='noopener';l.title=s[0];cp.append(l)});add(b,kv,cp,add(two,a,c))}
+function pick(s){cur=s;chart();life();doss();if(window.onPick)onPick(s)}
+// heat
+function heat(){const k=+$('f-heat').value,h=$('heat');h.replaceChildren();C.heat.split(';').slice(0,63).forEach(x=>{const a=x.split(','),lv=k===1?LV.d1(a[0]):null,v=lv!=null?lv:+a[k],o=Math.min(1,Math.abs(v)/(k===1?5:k===2?12:25)),d=el('div');d.style.background=`rgba(${v>=0?'24,160,88':'214,52,66'},${(.06+o*.5).toFixed(2)})`;add(d,sg(v)+'%',el('b',null,a[0]));h.append(d)})}
+$('f-heat').onchange=heat;
+// tape
+function tape(){const s=$('tape');s.replaceChildren();const H=C.heat.split(';').map(x=>{const a=x.split(','),l=LV.d1(a[0]);return l!=null?l:+a[1]}),mx=Math.max(...H.map(Math.abs)),w=1200/H.length;sv(s,'line',{x1:0,x2:1200,y1:55,y2:55,stroke:'#17191b'});H.forEach((v,i)=>{const h=Math.abs(v)/mx*50;sv(s,'rect',{x:i*w+1,y:v>=0?55-h:55,width:w-2,height:h,fill:v>=0?'#3e9c6c':'#b9524f'})});
+ const a=E.spy,lo=Math.min(...a),hi=Math.max(...a);sv(s,'polyline',{points:a.map((v,i)=>(i/(a.length-1)*1200).toFixed(1)+','+(100-(v-lo)/(hi-lo)*90).toFixed(1)).join(' '),fill:'none',stroke:'#8d9391','stroke-width':1,'vector-effect':'non-scaling-stroke'});
+ $('t-h').textContent=H.filter(v=>v>0).length+' UP · '+H.filter(v=>v<0).length+' DOWN'}tape();
+// edge
+(function(){const R=E.reg;[[R.jumpDown[1].toFixed(0)+'%','HIT +10% IN SHAKY MARKETS (NOW)','g'],[R.jumpUp[1].toFixed(0)+'%','IN HEALTHY MARKETS',''],[sg(R.jumpDown[3])+'%','AVG TRADE, SHAKY','g'],[sg(R.baseDown[3])+'%','RANDOM DAY, SHAKY','m']].forEach(([v,k,c])=>$('rg').append(add(el('div'),el('b',c,v),el('span','m',k))));
+ const mx=Math.max(...E.yJump,...E.yBase.map(Math.abs));E.years.forEach((y,i)=>{const d=el('div');[[E.yJump[i],''],[E.yBase[i],'b']].forEach(([v,c])=>{const b=el('i',v<0?'n':c);b.style.height=Math.max(3,Math.abs(v)/mx*100)+'%';d.append(b)});d.append(el('span',null,y+' '+sg(E.yJump[i])+'/'+sg(E.yBase[i])));$('yr').append(d)})})();
+// ticker + glossary
+C.radar.forEach(r=>{const s=el('span');const pe=el('span',null,r[5].toFixed(2));pe.dataset.px=r[0];add(s,el('b','a',r[0]+' '),pe,' ',el('span',cl(r[6]),sg(r[6])+'% '),el('span','m',r[2].split(' ').map(k=>PN[k]).join('+')));$('tk').append(s)});
+[['BUY / WAIT / SKIP','Buy passed every check. Wait has one open doubt. Skip failed a check.'],['SIGNAL','A stock that moved in an unusual way. Worth a look, not a buy.'],['BIG JUMP','A day at least 2.5× bigger than the stock\'s normal move.'],['HEAVY BUYING','3× the usual shares traded on a rising day.'],['SAFETY EXIT','Also called a stop-loss. The price where you sell to keep a loss small.'],['TGT / TARGET','Take-profit price, +10% here.'],['ANALYSTS','Bank researchers who publish a price they expect in about a year.'],['S&P','The 500 biggest US companies. The market scoreboard.'],['200D','Average price of the last 200 trading days. Above it means a long-term uptrend.'],['REGIME','The market\'s mood. Caution means over half of stocks are in a downtrend.'],['BACKTEST','Testing a rule on past prices.'],['RANDOM DAY','Buying with no signal. Every rule has to beat it.'],['PP','Percentage points: the gap between two percentages.'],['HIT +10%','Reached the take-profit before the safety exit.'],['1D / 5D / 20D','Move over 1, 5 or 20 trading days.'],['SHORT INTEREST','Traders betting on a fall.'],['AGENT','An AI worker with one job.'],['STALE','Prices are older than the latest market session. Run a new cycle.'],['LIVE','Prices arriving as trades happen, while the US market is open (8:00 PM to 2:30 AM India time).'],['IEX','One US stock exchange that shares its trades for free. Prices match the wider market closely, but it sees only part of all trades.'],['PAPER KEY','A password for a practice account at Alpaca, a US broker. It can read prices but holds no real money.']].forEach(([k,v])=>$('gl').append(add(el('p'),el('b',null,k+'  '),v)));
+$('b-help').onclick=function(){const on=document.body.classList.toggle('help');this.setAttribute('aria-pressed',on);this.textContent=on?'× HIDE HELP':'? EXPLAIN'};
+// market sphere: Fibonacci lattice, stocks ordered top to bottom by distance from their 200-day average
+(function(){const cv=$('cloud'),cx=cv.getContext('2d'),dec=(c,k,span)=>parseInt(c.slice(k,k+2),36)/1295*span-span/2;
+ const flagged=new Set(C.radar.map(r=>r[0])),doss=Object.fromEntries(C.dossiers.map(d=>[d.s,d]));
+ const A=(window.SPHERE||'').split(',').filter(Boolean).map(e=>{const [s,c]=e.split(':');return {s,d1:dec(c,0,40),a50:dec(c,2,100),a200:dec(c,4,200)}}).sort((a,b)=>b.a200-a.a200);
+ const N=A.length,GA=Math.PI*(3-Math.sqrt(5));let y0=0;A.forEach((p,i)=>{p.y=1-2*(i+.5)/N;const r=Math.sqrt(1-p.y*p.y),t=i*GA;p.x=Math.cos(t)*r;p.z=Math.sin(t)*r;p.len=Math.min(.42,Math.abs(p.d1)*.035);p.f=flagged.has(p.s);p.d=doss[p.s];if(p.a200>=0)y0=p.y});window.__SPH=A;
+ const above=A.filter(p=>p.a200>=0).length,IN=Object.entries(C.setupCounts).map(([k,v])=>[PN[k],v]),OUT=[['BUY',nV('BUY'),'#3e9c6c'],['WAIT',nV('WATCH'),'#a8884a'],['SKIP',nV('REJECTED'),'#6b716f'],['BLOCKED',C.dossiers.length-nV('BUY'),'#b9524f']];
+ let ang=2.2,W=0,H=0,R=0,hov=null,front=[];const still=matchMedia('(prefers-reduced-motion:reduce)').matches,TL=.38,ct=Math.cos(TL),sn=Math.sin(TL);
+ function size(){const d=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);R=Math.min(W*(W>620?.25:.38),H*.4)}
+ function pj(x,y,z,k){const c=Math.cos(ang),s=Math.sin(ang),X=(x*c+z*s)*k,Z=(-x*s+z*c)*k,Y=y*k*ct-Z*sn,Z2=y*k*sn+Z*ct;return [W/2+X*R,H/2-Y*R,Z2]}
+ function ring(yy,col,w){const r=Math.sqrt(1-yy*yy);cx.strokeStyle=col;cx.lineWidth=w;cx.beginPath();for(let a=0;a<=64;a++){const t=a/64*Math.PI*2,q=pj(Math.cos(t)*r,yy,Math.sin(t)*r,1);a?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1])}cx.stroke()}
+ function mer(t){cx.beginPath();for(let a=0;a<=48;a++){const ph=a/48*Math.PI-Math.PI/2,q=pj(Math.cos(ph)*Math.cos(t),Math.sin(ph),Math.cos(ph)*Math.sin(t),1);a?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1])}cx.stroke()}
+ function draw(){cx.clearRect(0,0,W,H);cx.font='10px JetBrains Mono,monospace';const side=W>620;
+  [-.75,-.5,-.25,0,.25,.5,.75].forEach(v=>ring(v,'rgba(201,204,203,.07)',.6));cx.strokeStyle='rgba(201,204,203,.07)';for(let k=0;k<12;k++)mer(k/12*Math.PI*2);
+  ring(y0,'rgba(168,136,74,.55)',1);
+  if(side){cx.textBaseline='middle';cx.lineWidth=.6;IN.forEach(([k,v],i)=>{const y=H*.16+i*(H*.68)/(IN.length-1);cx.strokeStyle='rgba(168,136,74,.28)';cx.beginPath();cx.moveTo(138,y);cx.bezierCurveTo(W*.3,y,W*.3,H/2,W/2-R*1.02,H/2+(i-2)*10);cx.stroke();cx.fillStyle='#8d9391';cx.textAlign='left';cx.fillText(k,10,y);cx.fillStyle='#e8eaea';cx.textAlign='right';cx.fillText(v,132,y);cx.fillStyle='rgba(168,136,74,.5)';cx.fillRect(10,y+9,122,.6)});
+   OUT.forEach(([k,v,c],i)=>{const y=H*.2+i*(H*.6)/(OUT.length-1),x0=W-138;cx.strokeStyle=c;cx.globalAlpha=.4;cx.beginPath();cx.moveTo(W/2+R*1.02,H/2+(i-1.5)*10);cx.bezierCurveTo(W*.7,H/2,W*.7,y,x0,y);cx.stroke();cx.globalAlpha=1;cx.fillStyle=c;cx.textAlign='left';cx.fillText(k,x0+6,y);cx.fillStyle='#e8eaea';cx.textAlign='right';cx.fillText(v,W-10,y);cx.fillStyle=c;cx.globalAlpha=.5;cx.fillRect(x0+6,y+9,122,.6);cx.globalAlpha=1});cx.textAlign='left';cx.textBaseline='alphabetic'}
+  front=[];const lab=[];cx.lineWidth=1;
+  for(const p of A){const a=pj(p.x,p.y,p.z,1),b=pj(p.x,p.y,p.z,1+p.len),fr=a[2]<0,al=fr?.95:.2;cx.strokeStyle=p.d1>=0?`rgba(62,156,108,${al})`:`rgba(185,82,79,${al})`;cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke();
+   cx.fillStyle=`rgba(201,204,203,${fr?.55:.14})`;cx.fillRect(a[0]-.6,a[1]-.6,1.2,1.2);if(fr){cx.fillStyle=p.d1>=0?'#5fc08f':'#d9716d';cx.fillRect(b[0]-.8,b[1]-.8,1.6,1.6)}if(fr){front.push({p,q:b});if(p.f||p.s===cur)lab.push({p,q:b})}}
+  for(const {p,q} of lab){const buy=p.d&&p.d.verdict==='BUY';cx.fillStyle=buy?'#e8eaea':'#a8884a';cx.beginPath();cx.arc(q[0],q[1],buy?2.6:1.8,0,7);cx.fill();if(buy||p.s===cur){cx.strokeStyle='#e8eaea';cx.lineWidth=.8;cx.beginPath();cx.arc(q[0],q[1],7,0,7);cx.stroke()}if(p.d){cx.fillStyle=buy||p.s===cur?'#e8eaea':'rgba(168,136,74,.9)';cx.fillText(p.s,q[0]+10,q[1]+3)}}
+  const n=pj(0,1,0,1.12),s2=pj(0,-1,0,1.12);cx.fillStyle='#6b716f';cx.textAlign='center';cx.fillText('STRONG TREND',n[0],n[1]);cx.fillText('WEAK TREND',s2[0],s2[1]+8);cx.textAlign='left';
+  if(hov){const {p,q}=hov,t=p.s+'  TODAY '+(p.d1>=0?'+':'')+p.d1.toFixed(1)+'%  VS 200D '+(p.a200>=0?'+':'')+p.a200.toFixed(0)+'%'+(p.d?'  · TAP':''),w=cx.measureText(t).width+12,x=Math.min(W-w-4,q[0]+10);cx.fillStyle='#050606';cx.fillRect(x,q[1]-22,w,16);cx.strokeStyle='#6b716f';cx.lineWidth=.6;cx.strokeRect(x+.5,q[1]-21.5,w-1,15);cx.fillStyle='#e8eaea';cx.fillText(t,x+6,q[1]-10)}
+  $('cl-h').textContent=above+' ABOVE 200D · '+(N-above)+' BELOW';$('cl-t').textContent='MARKET SPHERE · '+N+' LARGEST US STOCKS'}
+ function near(e){const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let b=null,bd=144;for(const o of front){const d=(o.q[0]-mx)**2+(o.q[1]-my)**2;if(d<bd){bd=d;b=o}}return b}
+ cv.onpointermove=e=>{hov=near(e);if(still)draw()};cv.onpointerleave=()=>{hov=null;if(still)draw()};cv.onclick=e=>{const o=near(e);if(o&&o.p.d)pick(o.p.s)};
+ function loop(){ang+=.0022;draw();requestAnimationFrame(loop)}size();addEventListener('resize',()=>{size();draw()});if(still){ang=.9;draw()}else loop()})();
+chart();life();doss();heat();
+addEventListener('claude:export',e=>e.detail.setRows('#lc',C.dossiers.map(d=>({Symbol:d.s,Company:d.n,Call:VW[d.verdict],Conviction:d.conv,Price:d.px,What_happened:d.cat,For:d.bull,Against:d.bear}))));
+</script>
+<script src="live.js"></script>
+</body></html>

@@ -1,0 +1,54 @@
+# Research cycle runbook (owner: Srivi, Chennai, IST)
+
+You are running one scheduled research cycle for the artifact "Research terminal" (slug 47961fa7-47b5-4c87-a0d8-7e6a4a9446aa).
+The owner set this up and asked for it. It is research only: never place, prepare or simulate a real order, never open a broker.
+
+## Hard rules
+- Real data only. If a step fails, write "not retrieved" in that field. Never invent a number, a price or a news item.
+- If Chrome (claude-in-chrome tools) cannot be reached, stop and report that the laptop's Chrome was not available. Do not publish.
+- Owner profile: capital ₹5,000–10 lakh (default ₹50,000), monthly loss limit 5% enforced first, target 10%+ per idea never guaranteed,
+  holding 1–90 days, US stocks now, all sectors and sizes, very strict veto, returns after brokerage.
+- Plain words in every text field. No jargon without an explanation.
+
+## Steps
+1. Read these artifact files with read_file: runbook.md, pull.js, quant.js, data.js. (index.html only if you must fix it.)
+2. Load Chrome tools in one ToolSearch call. Open a tab at https://finance.yahoo.com/quote/SPY/ and wait for it to load.
+3. Run the whole text of pull.js with javascript_tool. Wait until `window.__done` is true (poll every ~20s; expect ~45s).
+   `window.__fail.length` should be near 0.
+4. Run the code of quant.js (everything from `const P=window.__P` down; comments may be dropped). It fills `window.__Q`.
+5. Score candidates exactly as before: weights JUMP 3, VOLSPIKE 2, DIP 1.5, TREND 1, BREAKOUT 1, +0.5 if above its 200-day
+   average (a200>0), +0.5 if adv>1e6. Sort by score, then market cap. The top 22 become `radar`. The top 10 get researched.
+6. `await window.__fundamentals([...top10])` for analyst targets, growth, margins, debt, insiders, short interest.
+7. javascript_tool output is cut at about 1,400 characters. Build compact strings in the page and read them in slices of 1,300.
+   Needed: market block, stats (6 setups × in/out-of-sample: n, hit, stop, win, avg, ex, pf, days), byYear, byReg, combo, pct,
+   radar rows, heat (64 largest: s,d1,d5,d20), SPY spark (every 2nd of last 90), per-stock spark (every 3rd of last 90),
+   own(s) for each researched stock, fundamentals.
+8. Research with SEPARATE agents (the owner asked for this). For each of the 10 stocks start subagents with the Agent tool:
+   - News agent: web search for what caused this week's move. Must return the source link and date, or "no cause found".
+   - Optimist agent: best honest case for buying, from the numbers and news you pass it.
+   - Sceptic agent: looks for one serious reason not to buy. Give it the numbers and news but NOT the optimist's case.
+   Run stocks in parallel where possible. Then you act as Risk manager and Final decision.
+9. Verdict rules (strict). REJECTED or WATCH if any of: analyst mean target is less than 10% above price; price already above
+   the mean target; cause of the move unknown or unverified; company has no revenue or depends on one trial; heavy insider
+   selling; overheated (RSI near 80 after a long run). BUY only if none apply. Stop = quant stop (2.5× 20-day volatility,
+   4–15%). Target = +10%. Risk per trade 0.5% of capital, halved when SPY is below its 200-day average. Max 10% per stock.
+10. Write a new data.js with the SAME schema as the current one: bump `id`, set `ranAt` (IST), `asOf`, `universe`, `market`,
+    `setupCounts`, `candidates`, `stats`, `radar`, `heat`, `dossiers` (10, sorted by conviction, with fund/cat/src/alt/bull/bear/risk),
+    `short` (per symbol: c = one-line what happened, u = up to 3 short points for, d = up to 3 short points against),
+    `ext` (own, spark, spy, years, yJump, yBase, reg, combo, pct, closeET = last session close as ISO with New York offset),
+    and `log`: keep every earlier entry and append this cycle's 10 calls {cycle, date, s, call, px, stop, target}.
+    Check it parses: `node -e "global.window={};require('./data.js')"`.
+10b. Also rebuild sphere.js: read `window.__sphere()` in 1,300-character slices, drop any entry cut at a slice edge, and write
+    `window.SPHERE="...";` keeping the header comment. A few missing stocks are fine; never invent entries.
+10c. Market agents (SEPARATE subagents, run in parallel, web search only): MARKET RESEARCH (market mood, Fed, yields, fear gauge, risks,
+    next week's calendar), CURRENT EVENTS (policy, regulation, geopolitics, big deals of the last 4 days) and DAILY NEWS (one line of
+    fresh news per researched stock). Every item needs source name, URL and date; anything unconfirmed goes under notRetrieved.
+    Write agents.js with the SAME shape as the current file: window.AGENTS={ranAt (IST), macro{headline,mood,points[],calendar[],notRetrieved[]},
+    events{headline,items[],notRetrieved[]}, news{items[{s,t,tone,src,url,date,verified}],notRetrieved[]}}. Check it parses with node.
+11. Publish with publish_files (slug above, base_version from get_artifact, mode "patch", files data.js, sphere.js and agents.js; quant.js too if changed).
+11b. Update the live website too (repo SrivardhanAB/apex-core, served at https://srivardhanab.github.io/apex-core/): attach the repo with
+    add_repo (access push), copy data.js, sphere.js and agents.js into it, commit and push to main. If the push is refused, open
+    https://github.com/SrivardhanAB/apex-core/upload/main in Chrome, use file_upload on the file input with those three files
+    (they must sit under /home/claude), and commit to main. Never put any key, password or token in the repo.
+12. Final message to the owner, short: date, market mood, each BUY with entry range, exit, target and amount at ₹50,000,
+    what changed since the last cycle, and anything not retrieved. End with "I'm not a financial advisor."

@@ -1,0 +1,20 @@
+// pull.js — run in a Chrome tab on https://finance.yahoo.com/quote/SPY/ (needs Yahoo cookies).
+// Step 1: builds window.__U (top 1,200 US stocks by market cap) and starts downloading 6y daily bars into window.__P.
+// Poll window.__done (about 45 seconds). Step 2: run quant.js. Step 3: await window.__fundamentals([...symbols]).
+(async()=>{
+const crumb=await (await fetch('https://query1.finance.yahoo.com/v1/test/getcrumb',{credentials:'include'})).text(); window.__crumb=crumb;
+const EX=new Set(['NMS','NYQ','NGM','NCM','ASE']); const U=[]; let off=0;
+while(U.length<1200 && off<4000){ const body={size:250,offset:off,sortField:'intradaymarketcap',sortType:'DESC',quoteType:'EQUITY',query:{operator:'AND',operands:[{operator:'eq',operands:['region','us']},{operator:'gt',operands:['intradaymarketcap',2000000000]}]},userId:'',userIdType:'guid'};
+ const r=await fetch('https://query1.finance.yahoo.com/v1/finance/screener?crumb='+encodeURIComponent(crumb)+'&lang=en-US&region=US&formatted=false',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); const q=(await r.json()).finance.result[0].quotes; if(!q.length) break;
+ for(const x of q){ if(EX.has(x.exchange)&&x.averageDailyVolume3Month>200000&&!/-P|\./.test(x.symbol)) U.push({s:x.symbol,n:x.shortName,mc:x.marketCap,pe:x.trailingPE,fpe:x.forwardPE,adv:x.averageDailyVolume3Month,earn:x.earningsTimestamp,d1:x.regularMarketChangePercent,a50:(x.fiftyDayAverageChangePercent||0)*100,a200:(x.twoHundredDayAverageChangePercent||0)*100}); }
+ off+=250; }
+const seen=new Set(); window.__U=U.filter(u=>!seen.has(u.n)&&seen.add(u.n)).slice(0,1200);
+window.__P={}; window.__fail=[]; window.__done=false;
+const list=['SPY',...window.__U.map(u=>u.s)]; let i=0;
+async function w(){ while(i<list.length){ const s=list[i++]; try{ const r=await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${s}?range=6y&interval=1d`,{credentials:'include'}); const x=(await r.json()).chart.result[0]; const q=x.indicators.quote[0]; const ac=(x.indicators.adjclose&&x.indicators.adjclose[0].adjclose)||q.close; const d=[],o=[],c=[],v=[]; for(let k=0;k<x.timestamp.length;k++){ if(q.close[k]==null||q.open[k]==null||ac[k]==null) continue; const f=ac[k]/q.close[k]; d.push(Math.floor(x.timestamp[k]/86400)); o.push(q.open[k]*f); c.push(ac[k]); v.push(q.volume[k]||0);} window.__P[s]={d,o,c,v}; }catch(e){ window.__fail.push(s); } await new Promise(z=>setTimeout(z,60)); } }
+Promise.all([w(),w(),w(),w(),w()]).then(()=>window.__done=true);
+// Sphere string for sphere.js: SYMBOL:xxyyzz for the 1,000 largest (see sphere.js header for the encoding).
+window.__sphere=()=>{const q2=(v,lo,hi)=>Math.round(Math.max(0,Math.min(1,((v||0)-lo)/(hi-lo)))*1295).toString(36).padStart(2,'0');return window.__U.slice(0,1000).map(u=>u.s+':'+q2(u.d1,-20,20)+q2(u.a50,-50,50)+q2(u.a200,-100,100)).join(',')};
+window.__fundamentals=async(L)=>{const out={},g=(o,k)=>o&&o[k]&&(o[k].raw??o[k]);for(const s of L){try{const r=await fetch(`https://query1.finance.yahoo.com/v10/finance/quoteSummary/${s}?modules=assetProfile,financialData,defaultKeyStatistics,majorHoldersBreakdown,netSharePurchaseActivity,calendarEvents&crumb=${encodeURIComponent(window.__crumb)}`,{credentials:'include'});const q=(await r.json()).quoteSummary.result[0],f=q.financialData,k=q.defaultKeyStatistics,a=q.assetProfile,ns=q.netSharePurchaseActivity,ce=q.calendarEvents;
+ out[s]={sec:a&&a.sector,ind:a&&a.industry,tgt:g(f,'targetMeanPrice'),tlo:g(f,'targetLowPrice'),thi:g(f,'targetHighPrice'),nA:g(f,'numberOfAnalystOpinions'),rec:f&&f.recommendationKey,rg:g(f,'revenueGrowth'),eg:g(f,'earningsGrowth'),om:g(f,'operatingMargins'),de:g(f,'debtToEquity'),fcf:g(f,'freeCashflow'),cash:g(f,'totalCash'),debt:g(f,'totalDebt'),evE:g(k,'enterpriseToEbitda'),si:g(k,'shortPercentOfFloat'),insBuy:g(ns,'buyInfoShares'),insSell:g(ns,'sellInfoShares'),earn:ce&&ce.earnings&&ce.earnings.earningsDate&&ce.earnings.earningsDate[0]&&ce.earnings.earningsDate[0].fmt};}catch(e){out[s]={err:String(e)}}}window.__fund=out;return out;};
+})();

@@ -47,7 +47,7 @@ function wsOpen(){if(!KEY||state==='bad')return;try{if(ws)ws.close()}catch(e){}l
 function tag(){const b=$('b-live');let t='CONNECT LIVE',c='';
  if(KEY){if(state==='bad'){t='KEY REJECTED';c='r'}else if(blocked){t='FEED BLOCKED ON THIS PAGE';c='a'}else if(wsState==='on'){t=isExt()?'LIVE · '+subbed.length+' STREAMING':'LIVE LINK ON · MARKET CLOSED';c='g'}else if(wsState==='busy'){t='LIVE ON ANOTHER DEVICE · 5S REFRESH';c='a'}else{t='CONNECTING';c='a'}}
  b.textContent=t;b.className=c}
-function start(){state='';blocked=false;cap=30;retry=0;tag();fullPoll().then(()=>{renderCards()});wsOpen();loadNames()}
+function start(){state='';blocked=false;cap=30;retry=0;tag();fullPoll().then(()=>{renderCards();scoreAll()});wsOpen();loadNames()}
 function stop(){try{if(ws){const w=ws;ws=null;w.close()}}catch(e){}wsState='off';LV.on=false;live();tag();renderCards()}
 $('b-live').onclick=()=>{const p=$('lv');p.hidden=!p.hidden;if(!p.hidden)$('lv-k').focus()};
 $('lv-go').onclick=()=>{const k=$('lv-k').value.trim(),s=$('lv-s').value.trim();if(!k||!s){$('lv-m').textContent='ENTER BOTH VALUES';return}KEY=k;SEC=s;LS.set('k',k);LS.set('s',s);$('lv-k').value=$('lv-s').value='';$('lv-m').textContent='';start()};
@@ -128,6 +128,36 @@ function renderAg(){const A=agents(),h=$('ag'),dv=$('ag-d');h.replaceChildren();
 function brief(){const h=$('nb'),NW=AG.news;h.replaceChildren();if(!NW){h.append(el('span','m','—'),el('span','m','The Daily news agent has not run yet.'));return}
  const tc={good:'g',bad:'r',mixed:'a',none:'m'};NW.items.forEach(i=>{const t=el('span',i.tone==='none'?'m':'',i.t);if(okUrl(i.url)){const l=el('a',null,'  ↗');l.href=i.url;l.target='_blank';l.rel='noopener';l.title=(i.src||'')+' '+(i.date||'');t.append(l)}h.append(el('b',tc[i.tone]||'',i.s),t)});
  $('nb-t').textContent=tm(AG.ranAt)}
+
+// ---------- track record: every logged call becomes a paper trade ----------
+// Rule (same as the backtest): enter at the next session's open, take profit at a close 10% above entry, exit at a close below the
+// quant exit, or after 40 sessions. Only BUY calls get money. WAIT and SKIP are scored too, to show whether the calls separate winners.
+const TR={};let capI=+(LS.get('cap')||50000)||50000;
+const calls=()=>{const m={};C.log.forEach(l=>{m[l.date+'|'+l.s]=l});return Object.values(m).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.cycle||0)-(a.cycle||0))};
+function evalT(l,b){if(!b.length)return {st:'ENTERS NEXT OPEN'};const sl=1-l.stop/l.px,en=b[0].o;let st='OPEN',ex=null,days=0;
+ for(const x of b){days++;if(x.c>=en*1.1){st='HIT TARGET';ex=x.c;break}if(x.c<=en*(1-sl)){st='STOPPED';ex=x.c;break}if(days>=40){st='TIME EXIT';ex=x.c;break}}
+ return {st,en,ex,days,last:b[b.length-1].c}}
+async function score(l){const k=l.date+'|'+l.s;if(TR[k]||!KEY||state==='bad'||blocked)return;TR[k]={st:'CHECKING'};
+ try{const u=DATA+'/'+encodeURIComponent(toA(l.s))+'/bars?timeframe=1Day&start='+new Date(Date.parse(l.date+'T00:00:00Z')+864e5).toISOString()+'&limit=1000&adjustment=split&sort=asc';let j=null;
+  try{j=await api(u+'&feed=sip&end='+new Date(Date.now()-17*6e4).toISOString())}catch(e){if(e.status===401)throw e}if(!j)j=await api(u+'&feed=iex');
+  TR[k]=evalT(l,(j.bars||[]).filter(x=>nyd(x.t)>l.date))}catch(e){delete TR[k];TR[k+'!']=1}}
+async function scoreAll(){for(const l of calls())await score(l);renderTR()}
+function renderTR(){const h=$('tr');if(!h)return;h.replaceChildren();const L=calls(),agg={BUY:[],WATCH:[],REJECTED:[]};
+ ['STOCK','CALL','CALLED','ENTRY','NOW / EXIT','MOVE','STATUS','AMOUNT','PROFIT / LOSS'].forEach((t,i)=>h.append(el('span','m th'+(i===2||i===7?' hm':''),t)));
+ L.forEach(l=>{const t=TR[l.date+'|'+l.s],sl=1-l.stop/l.px,risk=capI*.005*(caution?.5:1),amt=Math.min(risk/sl,capI*.1),buy=l.call==='BUY';let mv=null,now=null,st=t?t.st:KEY?'NOT RETRIEVED':'CONNECT LIVE TO SCORE';
+  if(t&&t.en){now=t.ex||(LV.px[l.s]&&LV.px[l.s].p)||t.last;mv=(now/t.en-1)*100-.2;(agg[l.call]||[]).push(mv)}
+  const c=(x,k,hm)=>el('span',(k||'')+(hm?' hm':''),x);
+  h.append(c(l.s,buy?'a':''),c(VW[l.call]||l.call,vc[l.call]),c(l.date.slice(8)+' '+MON[l.date.slice(5,7)-1],'m',1),c(t&&t.en?t.en.toFixed(2):'—'),c(now?now.toFixed(2):l.px.toFixed(2),now?'':'m'),c(mv==null?'—':sg(+mv.toFixed(1))+'%',mv==null?'m':cl(mv)),c(st,st==='HIT TARGET'?'g':st==='STOPPED'?'r':'m'),c(buy?'₹'+Math.round(amt).toLocaleString('en-IN'):'—','m',1),c(buy&&mv!=null?(mv>=0?'+':'−')+'₹'+Math.abs(Math.round(amt*mv/100)).toLocaleString('en-IN'):'—',buy&&mv!=null?cl(mv):'m'))});
+ const sb=$('tr-s');sb.replaceChildren();[['BUY','BUY'],['WATCH','WAIT'],['REJECTED','SKIP']].forEach(([k,n])=>{const a=agg[k],avg=a.length?a.reduce((x,y)=>x+y,0)/a.length:null,d=el('div');add(d,el('b',avg==null?'m':cl(avg),avg==null?'—':sg(+avg.toFixed(1))+'%'),el('span','m',n+' CALLS · '+a.length+' SCORED'));sb.append(d)});
+ $('tr-t').textContent=L.length+' CALLS LOGGED · AFTER 0.2% COSTS'}
+(function(){const p=el('div','pn c12'),st=document.createElement('style');
+ st.textContent='#tr{display:grid;grid-template-columns:repeat(9,auto);gap:0 14px;overflow-x:auto}#tr>*{padding:4px 0;border-bottom:1px solid var(--l);white-space:nowrap}#tr .th{font-size:9px;letter-spacing:.1em}#tr-s{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:6px;margin-bottom:8px;align-items:stretch}#tr-s div,.capb{border:1px solid var(--l);padding:6px}#tr-s b{display:block;font:500 18px var(--f)}.capb input{width:96px;margin-top:3px}@media(max-width:900px){#tr{grid-template-columns:repeat(7,auto);gap:0 10px}#tr .hm{display:none}#tr-s{grid-template-columns:repeat(3,minmax(0,1fr))}.capb{grid-column:span 3}}';
+ const h2=el('h2');add(h2,el('span',null,'TRACK RECORD · PAPER TRADES'),el('span','m'));h2.lastChild.id='tr-t';
+ const hp=el('p','hp','Every call the engine makes is logged here and followed with pretend money, so you can see if it works before real money follows it. A paper trade enters at the next market open, takes profit at +10%, and exits at the safety exit or after 40 sessions. The three boxes show the average result of Buy, Wait and Skip calls: Buys should beat Skips. Amounts use your capital and the size rule (rupee figures ignore currency moves).');
+ const row=el('div'),sb=el('div'),cb=el('div','capb'),inp=document.createElement('input'),tb=el('div');row.style.cssText='display:flex;gap:6px;flex-wrap:wrap;align-items:stretch';sb.id='tr-s';sb.style.flex='1 1 300px';tb.id='tr';
+ inp.type='number';inp.min=5000;inp.max=1000000;inp.step=1000;inp.value=capI;inp.setAttribute('aria-label','Capital in rupees');inp.onchange=()=>{capI=Math.max(5000,Math.min(1e6,+inp.value||50000));inp.value=capI;LS.set('cap',capI);renderTR()};
+ add(cb,el('span','m','CAPITAL ₹'),document.createElement('br'),inp);add(row,sb,cb);add(p,st,h2,hp,row,tb);document.querySelector('.grid').append(p)})();
+setInterval(()=>{if(LV.on&&isExt())renderTR()},5000);
 window.onPick=()=>{renderAg();sub()};
-renderAg();brief();renderCards();tag();if(KEY)start();
+renderAg();brief();renderCards();renderTR();tag();if(KEY)start();
 })();

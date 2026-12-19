@@ -19,8 +19,10 @@ if(agP)agP.before(flow,wallP);else document.querySelector('.grid').append(flow,w
 [sphP,heatP].forEach(q=>{if(q){q.hidden=true;q.style.display='none'}});
 // ---------- data ----------
 function series(){const F=window.__FAN,out=[];
- if(F&&F.f&&Object.keys(F.f).length>50){const live=LV.on&&nyd(Date.now())>F.day;for(const s in F.f){const v=F.f[s].map(x=>x/10);if(live){const d=LV.d1(s);if(d!=null)v.push(+(((1+v[v.length-1]/100)*(1+d/100)-1)*100).toFixed(1))}out.push({s,v:[0,...v]})}
-  return {out,lab:out.length+' STOCKS · LAST 20 SESSIONS'+(live?' + TODAY, LIVE':'')}}
+ if(F&&F.f&&Object.keys(F.f).length>50){const ld=LV.on&&LV.last?nyd(LV.last):'',cum=(p,d)=>+(((1+p/100)*(1+d/100)-1)*100).toFixed(1);
+  // the newest point follows the live price: replace today's bar if it is already in the history, or add a point if today is newer
+  for(const s in F.f){const v=F.f[s].map(x=>x/10),d=ld?LV.d1(s):null;if(d!=null){if(ld>F.day)v.push(cum(v[v.length-1],d));else if(ld===F.day)v[v.length-1]=cum(v.length>1?v[v.length-2]:0,d)}out.push({s,v:[0,...v]})}
+  return {out,lab:out.length+' STOCKS · LAST 20 SESSIONS'+(ld?' · LIVE PRICES':'')}}
  C.heat.split(';').forEach(x=>{const a=x.split(','),d1=+a[1],d5=+a[2],d20=+a[3];if(isNaN(d20))return;const c=k=>+(((1+d20/100)/(1+k/100)-1)*100).toFixed(1);out.push({s:a[0],v:[0,c(d5),c(d1),d20],xs:[0,.75,.95,1]})});
  return {out,lab:out.length+' LARGEST STOCKS · 20 SESSIONS · CONNECT LIVE FOR ALL 780'}}
 // ---------- fan ----------

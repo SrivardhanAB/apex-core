@@ -39,8 +39,9 @@ const openS=s=>{if(DS[s]){pick(s);showTab('research');const q=$('d-b');if(q)q.cl
 const slot=t=>{const d=new Date(new Date(t).toLocaleString('en-US',{timeZone:'America/New_York'}));return Math.floor((d.getHours()*60+d.getMinutes()-570)/15)};
 async function fetchPaths(){const X=window.apx;if(!X||!X.ok()||pBusy||!SY.length)return;pBusy=true;
  try{const day=(window.__FAN&&window.__FAN.day)||X.nyd(Date.now()-36e5*30),start=new Date(Date.parse(day+'T13:00:00Z')).toISOString(),P={};let mx='';
-  for(let i=0;i<SY.length;i+=250){let tok=null;do{const j=await X.api(X.DATA+'/bars?symbols='+SY.slice(i,i+250).map(s=>encodeURIComponent(X.toA(s))).join(',')+'&timeframe=15Min&start='+start+'&limit=10000&adjustment=split&feed=iex'+(tok?'&page_token='+encodeURIComponent(tok):''));
-    for(const k in j.bars||{}){const s=X.fromA(k),a=P[s]||(P[s]=[]);for(const b of j.bars[k]){const d=X.nyd(b.t);if(d>mx)mx=d;a.push([d,slot(b.t),b.c])}}tok=j.next_page_token}while(tok)}
+  const grab=async i=>{let tok=null;do{const j=await X.api(X.DATA+'/bars?symbols='+SY.slice(i,i+200).map(s=>encodeURIComponent(X.toA(s))).join(',')+'&timeframe=15Min&start='+start+'&limit=10000&adjustment=split&feed=iex'+(tok?'&page_token='+encodeURIComponent(tok):''));
+    for(const k in j.bars||{}){const s=X.fromA(k),a=P[s]||(P[s]=[]);for(const b of j.bars[k]){const d=X.nyd(b.t);if(d>mx)mx=d;a.push([d,slot(b.t),b.c])}}tok=j.next_page_token}while(tok)};
+  const jobs=[];for(let i=0;i<SY.length;i+=200)jobs.push(grab(i));await Promise.all(jobs);
   const out={};for(const s in P){const o=LV.px[s];if(!o||!o.pc)continue;const v=new Array(26).fill(null);for(const b of P[s])if(b[0]===mx&&b[1]>=0&&b[1]<26)v[b[1]]=+((b[2]/o.pc-1)*100).toFixed(2);let last=null;for(let i=0;i<26;i++){if(v[i]==null)v[i]=last;else last=v[i]}if(last!=null)out[s]=v}
   if(Object.keys(out).length>50){PATH=out;pDay=mx}pAt=Date.now()}catch(e){}pBusy=false;render()}
 // ---------- cards ----------
@@ -59,7 +60,7 @@ function cards(L){const S=$('dk-s'),F=$('dk-f');S.replaceChildren();F.replaceChi
 function draw(L){const cv=$('dk-c'),wrap=cv.parentElement,W=wrap.clientWidth;if(W<200||!L.length)return;const sm=innerWidth<900,wide=innerWidth>=1240,H=sm?400:672,dpr=Math.min(2,window.devicePixelRatio||1);
  cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';if(!sm)wrap.style.height=H+'px';else wrap.style.height='';const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);x.textBaseline='middle';
  const CW=sm?0:(wide?448:300),LW=sm?104:176,BW=sm?14:26,xL=LW+(sm?8:18),xB=W-CW-(sm?0:70)-BW,xR=xB,mid=H/2;
- const abs=L.map(a=>Math.abs(a.v)).sort((p,q)=>p-q),cap=Math.max(3,Math.min(12,abs[Math.floor(abs.length*.97)]||3)),Y=v=>mid-Math.max(-cap,Math.min(cap,v))/cap*(mid-16);
+ const abs=L.map(a=>Math.abs(a.v)).sort((p,q)=>p-q),cap=Math.max(3,Math.min(15,abs[Math.floor(abs.length*.99)]||3)),Y=v=>mid-Math.max(-cap,Math.min(cap,v))/cap*(mid-16);
  const live=PATH&&window.apx&&window.apx.isExt()&&pDay===window.apx.nyd(Date.now()),nowS=live?Math.max(0,Math.min(25,slot(Date.now()))):25,XS=i=>xL+(i+1)/27*(xR-xL);
  // sectors
  const G={};L.forEach(a=>{const k=SEC[a.s];if(!SN[k])return;const g=G[k]||(G[k]={k,n:0,t:0,u:0});g.n++;g.t+=a.v;if(a.v>0)g.u++});const SL=Object.values(G).map(g=>(g.avg=g.t/g.n,g)).sort((a,b)=>b.avg-a.avg),rh=(H-20)/Math.max(1,SL.length),mxA=Math.max(.5,...SL.map(g=>Math.abs(g.avg)));hits=[];
@@ -72,7 +73,7 @@ function draw(L){const cv=$('dk-c'),wrap=cv.parentElement,W=wrap.clientWidth;if(
  // paths (additive, so dense areas brighten)
  const order=[...L].sort((p,q)=>Math.abs(p.v)-Math.abs(q.v));x.globalCompositeOperation='lighter';
  const path=a=>{const pa=PATH&&PATH[a.s];x.beginPath();x.moveTo(xL,Y(0));if(pa){for(let i=0;i<=nowS;i++)if(pa[i]!=null)x.lineTo(XS(i),Y(pa[i]));if(live){x.lineTo(XS(nowS+1),Y(a.v));x.lineTo(xR,Y(a.v))}else x.lineTo(xR,Y(a.v))}else{const c=xL+(xR-xL)*.5;x.bezierCurveTo(c,Y(0),c,Y(a.v),xR,Y(a.v))}};
- for(const a of order){const on=!sel||SEC[a.s]===sel,k=Math.min(1,Math.abs(a.v)/cap);x.strokeStyle='rgba('+(a.v>=0?UP:DN)+','+(on?(.06+k*.30):.02).toFixed(3)+')';x.lineWidth=.7;path(a);x.stroke()}
+ for(const a of order){const on=!sel||SEC[a.s]===sel,k=Math.min(1,Math.abs(a.v)/cap);x.strokeStyle='rgba('+(a.v>=0?UP:DN)+','+(on?(.09+k*.36):.02).toFixed(3)+')';x.lineWidth=.8;path(a);x.stroke()}
  x.globalCompositeOperation='source-over';for(const a of L){if(!DS[a.s])continue;x.strokeStyle=GOLD;x.lineWidth=1.3;path(a);x.stroke()}
  // the column where the paths end
  x.fillStyle='rgba(12,19,48,.9)';x.fillRect(xB,10,BW,H-20);for(const a of L){const on=!sel||SEC[a.s]===sel;x.fillStyle='rgba('+(a.v>=0?UP:DN)+','+(on?.55:.1)+')';x.fillRect(xB+2,Y(a.v),BW-4,1)}

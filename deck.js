@@ -27,7 +27,7 @@ st.textContent=`
 .ic{background:#161a20;border:1px solid rgba(255,255,255,.06);border-radius:6px;padding:12px 13px 11px;cursor:pointer;display:flex;flex-direction:column;gap:9px;transition:border-color .2s,background .2s}
 .ic:hover,.ic:focus-visible{border-color:rgba(255,255,255,.18);background:#191e25;outline:0}
 .ic .t{display:flex;align-items:baseline;gap:8px}.ic .t b{font:700 15px var(--fu);letter-spacing:.02em;color:var(--t)}.ic .t .nm{flex:1;min-width:0;font:400 12px var(--f);color:var(--m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vt{font:600 10.5px var(--fu);letter-spacing:.08em;padding:2px 7px;border-radius:3px;white-space:nowrap}.vt.b{background:var(--g);color:#0c0f13}.vt.w{background:rgba(227,179,107,.16);color:var(--a)}.vt.s{background:rgba(255,255,255,.06);color:#a3a7ae}
+.vt{font:600 10.5px var(--fu);letter-spacing:.08em;padding:2px 7px;border-radius:3px;white-space:nowrap}.own{font:500 10.5px var(--f);color:#c9c6bf;border:1px solid rgba(255,255,255,.14);border-radius:3px;padding:1px 6px;white-space:nowrap}.vt.b{background:var(--g);color:#0c0f13}.vt.w{background:rgba(227,179,107,.16);color:var(--a)}.vt.s{background:rgba(255,255,255,.06);color:#a3a7ae}
 .ic .p{display:flex;align-items:baseline;gap:10px}.ic .p strong{font:500 21px/1 var(--fn);color:var(--t);letter-spacing:-.01em}.ic .p em{font:500 13px var(--fn);font-style:normal}.ic .p small{margin-left:auto;font:400 11px var(--f);color:var(--m)}
 .rb{position:relative;height:22px}.rb .ln{position:absolute;left:0;right:0;top:7px;height:2px;background:rgba(255,255,255,.08);border-radius:1px}
 .rb .zn{position:absolute;top:7px;height:2px;background:rgba(116,184,150,.35)}.rb .zx{position:absolute;top:7px;height:2px;background:rgba(224,116,92,.35)}
@@ -53,7 +53,7 @@ document.head.append(st);
 
 // ---------- page shell: side menu, cleaner top bar ----------
 const grid=document.querySelector('.grid'),bar=document.querySelector('.bar');
-const VIEWS=[['today','Today'],['research','Research'],['charts','Charts'],['scout','Scout'],['wall','Market wall'],['record','Track record'],['lab','Strategy lab'],['india','India']];
+const VIEWS=[['today','Today'],['portfolio','My portfolio'],['research','Research'],['charts','Charts'],['scout','Scout'],['wall','Market wall'],['record','Track record'],['lab','Strategy lab'],['india','India']];
 const rail=el('nav','rail');rail.setAttribute('aria-label','Sections');
 const rb=el('div','rbrand');rb.innerHTML='<span class="brand">APEX//CORE</span><small>Research terminal</small>';rail.append(rb);
 const rl=el('div','rlist');rail.append(rl);
@@ -105,7 +105,7 @@ function ideas(){const G=$('ig');G.replaceChildren();const R=[...C.dossiers].sor
  $('ig-t').textContent=R.length+' stocks, best first';
  R.forEach(d=>{const px=(LV.px[d.s]&&LV.px[d.s].p)||d.px,v=mv(d.s),ex=exitOf(d),tg=tgtOf(d),lo=Math.min(ex,px)*.985,hi=Math.max(tg,px)*1.015,X=q=>((q-lo)/(hi-lo)*100).toFixed(2)+'%';
   const c=el('div','ic');c.tabIndex=0;c.setAttribute('role','button');c.dataset.s=d.s;
-  const t=el('div','t'),vt=el('span','vt '+(d.verdict==='BUY'?'b':d.verdict==='WATCH'?'w':'s'),VW[d.verdict]+' '+d.conv.toFixed(1));add(t,el('b',null,d.s),el('span','nm',d.n),vt);
+  const t=el('div','t'),vt=el('span','vt '+(d.verdict==='BUY'?'b':d.verdict==='WATCH'?'w':'s'),VW[d.verdict]+' '+d.conv.toFixed(1));add(t,el('b',null,d.s),el('span','nm',d.n));if(window.PF&&PF.has(d.s))t.append(el('span','own','You own'));t.append(vt);
   const p=el('div','p'),pr=el('strong',null,'$'+px.toFixed(2));pr.dataset.px=d.s;const ch=el('em',v==null?'m':cls(v),v==null?'—':pct(v));add(p,pr,ch,el('small',null,'today'));
   const r=el('div','rb');r.innerHTML='<div class="ln"></div><div class="zx"></div><div class="zn"></div><i class="e"></i><i class="g"></i><i class="n"></i><span class="e"></span><span class="g"></span>';
   r.querySelector('.zx').style.cssText='left:'+X(ex)+';width:calc('+X(px)+' - '+X(ex)+')';r.querySelector('.zn').style.cssText='left:'+X(px)+';width:calc('+X(tg)+' - '+X(px)+')';
